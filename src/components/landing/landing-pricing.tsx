@@ -157,11 +157,14 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
                 {basicPlan.description}
               </p>
 
-              <div className="mt-6 mb-1">
-                <span className="text-3xl sm:text-4xl font-black text-foreground">
-                  {basicPlan.price}
-                </span>
-                <span className="text-xs sm:text-sm text-muted-foreground ml-1.5">{basicPlan.period}</span>
+              <div className="mt-5 mb-1">
+                <div className="h-5 sm:h-6 mb-1" />
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-3xl sm:text-4xl font-black text-foreground">
+                    {basicPlan.price}
+                  </span>
+                  <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">{basicPlan.period}</span>
+                </div>
               </div>
               <p className="text-xs text-muted-foreground mb-6">
                 Tanpa biaya selamanya
@@ -243,17 +246,23 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
                 {activeProPlan.description}
               </p>
 
-              {/* Price with Original Price Strikethrough */}
-              <div className="mt-6 mb-1 flex items-baseline flex-wrap gap-x-2">
-                {activeProPlan.originalPrice && (
-                  <span className="text-base sm:text-lg text-muted-foreground line-through font-semibold">
+              {/* Price with Original Price Strikethrough on its own top line */}
+              <div className="mt-5 mb-1">
+                {activeProPlan.originalPrice ? (
+                  <div className="text-sm sm:text-base text-muted-foreground line-through font-semibold leading-tight mb-1">
                     {activeProPlan.originalPrice}
-                  </span>
+                  </div>
+                ) : (
+                  <div className="h-5 sm:h-6 mb-1" />
                 )}
-                <span className="text-3xl sm:text-4xl font-black text-foreground">
-                  {activeProPlan.price}
-                </span>
-                <span className="text-xs sm:text-sm text-muted-foreground ml-1">{activeProPlan.period}</span>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-3xl sm:text-4xl font-black text-foreground">
+                    {activeProPlan.price}
+                  </span>
+                  <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">
+                    {activeProPlan.period}
+                  </span>
+                </div>
               </div>
 
               {/* Daily note */}

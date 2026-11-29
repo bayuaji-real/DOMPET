@@ -17,7 +17,6 @@ import {
   Play,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -145,26 +144,6 @@ export function LandingFeaturesGrid() {
 
         {/* MOBILE VIEWPORT ONLY (< lg): Dedicated Compact Feature Viewer */}
         <div className="lg:hidden space-y-5">
-          {/* Feature Selector Dropdown */}
-          <div className="relative">
-            <select
-              aria-label="Pilih Fitur"
-              value={activeIndex}
-              onChange={(e) => {
-                setActiveIndex(Number(e.target.value));
-                setIsPaused(true);
-              }}
-              className="w-full appearance-none bg-card border border-border/80 rounded-xl px-4 py-3 text-sm font-bold text-foreground pr-10 focus:outline-none focus:ring-2 focus:ring-teal-500/50 shadow-xs cursor-pointer"
-            >
-              {features.map((f, idx) => (
-                <option key={f.id} value={idx}>
-                  {f.title}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-          </div>
-
           {/* Centered Phone Preview */}
           <div className="flex justify-center">
             <div className="relative w-full max-w-[280px] aspect-[390/780] rounded-[2.5rem] p-2 bg-neutral-950 border-[3px] border-neutral-700/80 shadow-xl shadow-teal-950/30 flex flex-col overflow-hidden">

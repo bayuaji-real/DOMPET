@@ -156,20 +156,26 @@ test.describe("Landing Page Multi-Viewport Responsive Tests", () => {
     await expect(pricingSection.getByText("Rp240.000")).toBeVisible();
   });
 
-  test("Mobile Feature Showcase carousel and selector work without number prefix (393x852)", async ({ page }) => {
+  test("Mobile Feature Showcase goes directly to phone and carousel works (393x852)", async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 852 });
     await page.goto("/landing", { waitUntil: "networkidle" });
 
-    const select = page.getByLabel("Pilih Fitur");
-    await expect(select).toBeVisible();
+    // Verify dropdown pill is removed as requested
+    await expect(page.getByLabel("Pilih Fitur")).toHaveCount(0);
 
-    // Verify option text does not have '#' prefix
-    const optionText = await select.locator("option").first().innerText();
-    expect(optionText).not.toMatch(/^#\d+/);
+    // Initial index is 1 / 8
+    await expect(page.getByText("1 / 8")).toBeVisible();
 
+    // Next button advances to 2 / 8
     const nextBtn = page.getByRole("button", { name: "Fitur Selanjutnya" });
     await expect(nextBtn).toBeVisible();
     await nextBtn.click();
     await expect(page.getByText("2 / 8")).toBeVisible();
+
+    // Prev button returns to 1 / 8
+    const prevBtn = page.getByRole("button", { name: "Fitur Sebelumnya" });
+    await expect(prevBtn).toBeVisible();
+    await prevBtn.click();
+    await expect(page.getByText("1 / 8")).toBeVisible();
   });
 });
