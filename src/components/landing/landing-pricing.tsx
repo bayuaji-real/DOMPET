@@ -11,6 +11,7 @@ interface LandingPricingProps {
 
 export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
   const [selectedPlan, setSelectedPlan] = React.useState<"basic" | "1" | "6" | "12">("12");
+  const [mobileProDuration, setMobileProDuration] = React.useState<"1" | "6" | "12">("12");
 
   const proFeatures = [
     "Unlimited catat transaksi pakai foto struk (OCR AI)",
@@ -112,16 +113,15 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
     },
   ];
 
+  const activeProPlan = plans.find((p) => p.id === mobileProDuration) || plans[3];
+  const basicPlan = plans[0];
+
   return (
     <section id="paket" className="py-14 sm:py-24 border-b-2 border-border/80 bg-gradient-to-b from-background via-teal-950/[0.03] to-muted/40 dark:from-background dark:via-teal-950/20 dark:to-zinc-900/40 relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header with PAGE 06 Indicator */}
+        {/* Header without PAGE 06 Indicator */}
         <div className="text-center max-w-3xl mx-auto space-y-3 mb-10 sm:mb-16">
           <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-bold border border-emerald-500/25 shadow-2xs">
-            <span className="font-mono text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-600 text-white shadow-2xs">
-              PAGE 06
-            </span>
-            <span className="text-muted-foreground/60">•</span>
             <Sparkles className="size-3.5 shrink-0" />
             <span>Pilihan Paket & Investasi</span>
           </div>
@@ -133,8 +133,167 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
           </p>
         </div>
 
-        {/* 4 Blocks Grid (From Basic leftmost to 12 Bulan rightmost) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6 items-stretch">
+        {/* MOBILE VIEWPORT ONLY (< lg): Consolidated 2 Cards Layout (Basic + Pro with duration toggle) */}
+        <div className="lg:hidden space-y-6">
+          {/* Card 1: Basic */}
+          <div className="rounded-3xl p-5 border border-border/80 bg-card shadow-xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  {basicPlan.tag}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground">
+                  {basicPlan.badge}
+                </span>
+              </div>
+
+              <h3 className="text-xl font-extrabold text-foreground">
+                {basicPlan.name}
+              </h3>
+              <p className="text-xs text-muted-foreground mt-1 leading-snug">
+                {basicPlan.description}
+              </p>
+
+              <div className="mt-4 mb-1">
+                <span className="text-3xl font-black text-foreground">
+                  {basicPlan.price}
+                </span>
+                <span className="text-xs text-muted-foreground ml-1.5">{basicPlan.period}</span>
+              </div>
+              <p className="text-xs text-muted-foreground mb-4">
+                Tanpa biaya selamanya
+              </p>
+
+              <ul className="space-y-2.5 text-xs text-foreground/85 border-t border-border/60 pt-4">
+                {basicPlan.features.map((f, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <Check className="size-3.5 shrink-0 mt-0.5 text-muted-foreground" strokeWidth={2.5} />
+                    <span className="leading-tight text-xs">{f}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="pt-5 mt-auto">
+              <Link
+                href={basicPlan.primaryCta.href}
+                className="w-full flex items-center justify-center gap-1.5 min-h-[48px] py-3 rounded-2xl text-xs font-black transition-all active:scale-98 bg-muted/80 hover:bg-muted text-foreground border border-border/80 shadow-xs"
+              >
+                <span>{basicPlan.primaryCta.text}</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Card 2: Pro with Duration Selector */}
+          <div className="rounded-3xl p-5 border-2 border-teal-500 bg-gradient-to-b from-teal-500/10 via-card to-card shadow-xl shadow-teal-500/10 flex flex-col justify-between relative">
+            {/* 12 Bulan Popular Badge */}
+            {mobileProDuration === "12" && (
+              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-gradient-to-r from-teal-600 to-emerald-600 text-white text-[10px] font-black shadow-md flex items-center gap-1 whitespace-nowrap">
+                <Sparkles className="size-3" />
+                <span>PALING HEMAT & POPULER</span>
+              </div>
+            )}
+
+            <div>
+              {/* Duration Selector Tabs */}
+              <div className="mb-4 mt-1">
+                <p className="text-[11px] font-bold text-muted-foreground mb-1.5">Pilih Periode Langganan:</p>
+                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-muted/60 border border-border/80">
+                  {(["1", "6", "12"] as const).map((dur) => {
+                    const isDurActive = mobileProDuration === dur;
+                    const durLabel = dur === "1" ? "1 Bulan" : dur === "6" ? "6 Bulan" : "12 Bulan";
+                    return (
+                      <button
+                        key={dur}
+                        type="button"
+                        onClick={() => {
+                          setMobileProDuration(dur);
+                          setSelectedPlan(dur);
+                        }}
+                        className={cn(
+                          "py-2.5 px-2 rounded-xl text-xs font-black transition-all cursor-pointer min-h-[44px] flex items-center justify-center text-center",
+                          isDurActive
+                            ? "bg-teal-600 text-white shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {durLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Pro Sub-Header */}
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                  {activeProPlan.tag}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-600 text-white">
+                  {activeProPlan.badge}
+                </span>
+              </div>
+
+              {/* Plan Name */}
+              <h3 className="text-xl font-extrabold text-foreground flex items-center gap-1.5">
+                <span>{activeProPlan.name}</span>
+                <span className="text-sm">👑</span>
+              </h3>
+              <p className="text-xs text-muted-foreground mt-1 leading-snug">
+                {activeProPlan.description}
+              </p>
+
+              {/* Price */}
+              <div className="mt-4 mb-1">
+                <span className="text-3xl font-black text-foreground">
+                  {activeProPlan.price}
+                </span>
+                <span className="text-xs text-muted-foreground ml-1.5">{activeProPlan.period}</span>
+              </div>
+
+              {/* Daily note */}
+              <div className="h-5 mb-4">
+                <p className="text-xs font-bold leading-tight text-teal-600 dark:text-teal-400">
+                  {activeProPlan.daily}
+                </p>
+              </div>
+
+              {/* Shared Pro Features List (Rendered once on mobile) */}
+              <ul className="space-y-2.5 text-xs text-foreground/85 border-t border-border/60 pt-4">
+                {proFeatures.map((f, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <Check className="size-3.5 shrink-0 mt-0.5 text-teal-600 dark:text-teal-400" strokeWidth={2.5} />
+                    <span className="leading-tight text-xs">{f}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Pro Action Buttons */}
+            <div className="pt-6 space-y-2.5 mt-auto">
+              <Link
+                href={activeProPlan.primaryCta.href}
+                className="w-full flex items-center justify-center gap-1.5 min-h-[48px] py-3 rounded-2xl text-xs font-black transition-all active:scale-98 bg-gradient-to-r from-teal-700 to-emerald-700 hover:from-teal-800 hover:to-emerald-800 text-white shadow-md shadow-teal-700/20"
+              >
+                {mobileProDuration === "12" && <Sparkles className="size-3.5" />}
+                <span>{activeProPlan.primaryCta.text}</span>
+                <ArrowRight className="size-3.5" />
+              </Link>
+
+              {activeProPlan.secondaryCta && (
+                <Link
+                  href={activeProPlan.secondaryCta.href}
+                  className="w-full flex items-center justify-center min-h-[44px] py-2 text-xs font-bold text-teal-700 dark:text-teal-300 hover:underline transition-all"
+                >
+                  <span>{activeProPlan.secondaryCta.text}</span>
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* DESKTOP VIEWPORT (hidden on mobile, visible on lg:): 4 Blocks Grid */}
+        <div className="hidden lg:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6 items-stretch">
         {plans.map((p) => {
           const isSelected = selectedPlan === p.id;
           const is12 = p.id === "12";

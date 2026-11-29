@@ -105,19 +105,19 @@ describe("Landing Page Components & User Flow", () => {
     render(<LandingClient isLoggedIn={false} />);
 
     // Basic (Rp0)
-    expect(screen.getByText("Rp0")).toBeDefined();
+    expect(screen.getAllByText("Rp0").length).toBeGreaterThan(0);
 
     // Pro 1 Bulan (Rp15.000)
-    expect(screen.getByText("Rp15.000")).toBeDefined();
+    expect(screen.getAllByText("Rp15.000").length).toBeGreaterThan(0);
 
     // Pro 6 Bulan (Rp50.000)
-    expect(screen.getByText("Rp50.000")).toBeDefined();
+    expect(screen.getAllByText("Rp50.000").length).toBeGreaterThan(0);
 
     // Pro 12 Bulan (Rp99.000)
-    expect(screen.getByText("Rp99.000")).toBeDefined();
-    expect(screen.getByText(/Rp271/i)).toBeDefined();
-    expect(screen.getByText(/PALING HEMAT & POPULER/i)).toBeDefined();
-    expect(screen.getByText(/Pilih Pro 12 Bulan/i)).toBeDefined();
+    expect(screen.getAllByText("Rp99.000").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Rp271/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/PALING HEMAT & POPULER/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Pilih Pro 12 Bulan/i).length).toBeGreaterThan(0);
   });
 
   it("expands and collapses FAQ accordion items", () => {
@@ -144,21 +144,21 @@ describe("Landing Page Components & User Flow", () => {
     expect(screen.getByText(/Buka Dompetku Sekarang/i)).toBeDefined();
   });
 
-  it("renders header CTAs for 'Daftar Gratis' and 'Coba Pro Gratis' and section page markers 01-08", () => {
+  it("renders header CTAs for 'Daftar Gratis' and 'Coba Pro Gratis' and verifies section page markers 01-08 are removed", () => {
     render(<LandingClient isLoggedIn={false} />);
 
     // Header CTAs
     expect(screen.getAllByText(/Daftar Gratis/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Coba Pro Gratis/i).length).toBeGreaterThan(0);
 
-    // Section Page Markers
-    expect(screen.getByText("PAGE 01")).toBeDefined();
-    expect(screen.getByText("PAGE 02")).toBeDefined();
-    expect(screen.getByText("PAGE 03")).toBeDefined();
-    expect(screen.getByText("PAGE 04")).toBeDefined();
-    expect(screen.getByText("PAGE 05")).toBeDefined();
-    expect(screen.getByText("PAGE 06")).toBeDefined();
-    expect(screen.getByText("PAGE 07")).toBeDefined();
-    expect(screen.getByText("PAGE 08")).toBeDefined();
+    // Section Page Markers 01-08 must be completely removed as per spec
+    expect(screen.queryByText("PAGE 01")).toBeNull();
+    expect(screen.queryByText("PAGE 02")).toBeNull();
+    expect(screen.queryByText("PAGE 03")).toBeNull();
+    expect(screen.queryByText("PAGE 04")).toBeNull();
+    expect(screen.queryByText("PAGE 05")).toBeNull();
+    expect(screen.queryByText("PAGE 06")).toBeNull();
+    expect(screen.queryByText("PAGE 07")).toBeNull();
+    expect(screen.queryByText("PAGE 08")).toBeNull();
   });
 });

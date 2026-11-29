@@ -14,7 +14,7 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
     <footer className="relative overflow-hidden bg-background border-t border-border/80 pt-16 pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
         {/* Pre-footer Call to Action Banner (Anti-Slop, High-Converting) */}
-        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-teal-700 via-teal-800 to-emerald-900 p-8 sm:p-12 text-white shadow-2xl shadow-teal-900/30">
+        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-teal-700 via-teal-800 to-emerald-900 p-6 sm:p-12 text-white shadow-2xl shadow-teal-900/30">
           {/* Subtle Decorative Glow Background */}
           <div
             aria-hidden="true"
@@ -25,12 +25,8 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
             }}
           />
 
-          <div className="relative z-10 max-w-3xl mx-auto text-center space-y-6">
+          <div className="relative z-10 max-w-3xl mx-auto text-center space-y-5 sm:space-y-6">
             <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-emerald-200 text-xs font-bold border border-white/20 shadow-2xs">
-              <span className="font-mono text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-white text-teal-950 shadow-2xs">
-                PAGE 08
-              </span>
-              <span className="opacity-60">•</span>
               <Sparkles className="size-3.5 shrink-0" />
               <span>Ketenangan Finansial Dimulai dari Langkah Kecil</span>
             </div>
@@ -44,10 +40,10 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
               hari penuh tanpa perlu kartu kredit.
             </p>
 
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
               <Link
                 href="/login"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-white text-teal-900 hover:bg-teal-50 font-black text-sm shadow-xl active:scale-95 transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-8 py-3.5 rounded-2xl bg-white text-teal-900 hover:bg-teal-50 font-black text-sm shadow-xl active:scale-95 transition-all"
               >
                 <Sparkles className="size-4 text-teal-700" />
                 <span>{isLoggedIn ? "Masuk ke Dashboard" : "Mulai Coba Gratis 7 Hari"}</span>
@@ -56,15 +52,15 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
 
               <a
                 href="#demo-ai"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-bold text-sm border border-white/20 active:scale-95 transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-bold text-sm border border-white/20 active:scale-95 transition-all"
               >
                 <span>Lihat Fitur Lagi</span>
               </a>
             </div>
 
-            <div className="pt-2 flex items-center justify-center gap-4 text-[11px] text-teal-200/80 flex-wrap">
+            <div className="pt-2 flex items-center justify-center gap-3 text-[11px] text-teal-200/80 flex-wrap">
               <span className="flex items-center gap-1">
-                <ShieldCheck className="size-3.5 text-emerald-400" />
+                <ShieldCheck className="size-3.5 text-emerald-400 shrink-0" />
                 Tanpa Konek Rekening Bank
               </span>
               <span>•</span>
@@ -76,7 +72,7 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
         </div>
 
         {/* Footer Navigation & Brand Row */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pt-4">
+        <div className="space-y-8 md:space-y-0 md:grid md:grid-cols-4 md:gap-8 pt-4">
           {/* Brand Info */}
           <div className="md:col-span-2 space-y-3">
             <Link href="/landing" className="flex items-center gap-2.5">
@@ -102,58 +98,61 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
             </div>
           </div>
 
-          {/* Quick Nav */}
-          <div className="space-y-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-foreground">Navigasi</p>
-            <ul className="space-y-2 text-xs text-muted-foreground">
-              <li>
-                <a href="#fitur" className="hover:text-foreground transition-colors">
-                  Fitur Unggulan
-                </a>
-              </li>
-              <li>
-                <a href="#demo-ai" className="hover:text-foreground transition-colors">
-                  Demo Scan Struk & Suara
-                </a>
-              </li>
-              <li>
-                <a href="#mode-gajian" className="hover:text-foreground transition-colors">
-                  Kalkulator Mode Gajian
-                </a>
-              </li>
-              <li>
-                <a href="#paket" className="hover:text-foreground transition-colors">
-                  Paket & Harga Langganan
-                </a>
-              </li>
-              <li>
-                <a href="#faq" className="hover:text-foreground transition-colors">
-                  Pertanyaan Populer (FAQ)
-                </a>
-              </li>
-            </ul>
-          </div>
+          {/* Mobile 2-column nav / Desktop cols */}
+          <div className="grid grid-cols-2 gap-6 md:contents">
+            {/* Quick Nav */}
+            <div className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-foreground">Navigasi</p>
+              <ul className="space-y-2.5 text-xs text-muted-foreground">
+                <li>
+                  <a href="#fitur" className="hover:text-foreground transition-colors py-0.5 inline-block">
+                    Fitur Unggulan
+                  </a>
+                </li>
+                <li>
+                  <a href="#demo-ai" className="hover:text-foreground transition-colors py-0.5 inline-block">
+                    Demo Scan Struk & Suara
+                  </a>
+                </li>
+                <li>
+                  <a href="#mode-gajian" className="hover:text-foreground transition-colors py-0.5 inline-block">
+                    Kalkulator Mode Gajian
+                  </a>
+                </li>
+                <li>
+                  <a href="#paket" className="hover:text-foreground transition-colors py-0.5 inline-block">
+                    Paket & Harga Langganan
+                  </a>
+                </li>
+                <li>
+                  <a href="#faq" className="hover:text-foreground transition-colors py-0.5 inline-block">
+                    Pertanyaan Populer (FAQ)
+                  </a>
+                </li>
+              </ul>
+            </div>
 
-          {/* Akun & Akses */}
-          <div className="space-y-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-foreground">Aplikasi</p>
-            <ul className="space-y-2 text-xs text-muted-foreground">
-              <li>
-                <Link href="/login" className="hover:text-foreground transition-colors">
-                  Masuk ke Akun
-                </Link>
-              </li>
-              <li>
-                <Link href="/login" className="hover:text-foreground transition-colors">
-                  Daftar Akun Baru
-                </Link>
-              </li>
-              <li>
-                <Link href="/login" className="hover:text-foreground transition-colors">
-                  Pasang Aplikasi di HP
-                </Link>
-              </li>
-            </ul>
+            {/* Akun & Akses */}
+            <div className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-foreground">Aplikasi</p>
+              <ul className="space-y-2.5 text-xs text-muted-foreground">
+                <li>
+                  <Link href="/login" className="hover:text-foreground transition-colors py-0.5 inline-block">
+                    Masuk ke Akun
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/login" className="hover:text-foreground transition-colors py-0.5 inline-block">
+                    Daftar Akun Baru
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/login" className="hover:text-foreground transition-colors py-0.5 inline-block">
+                    Pasang Aplikasi di HP
+                  </Link>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 
