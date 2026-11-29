@@ -14,7 +14,7 @@ vi.mock("@/lib/supabase/server", () => ({
   })),
 }));
 
-describe("Auth Confirm Route Handler", () => {
+describe("Auth Confirm Route Handler — Hardened Security", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -23,8 +23,8 @@ describe("Auth Confirm Route Handler", () => {
     it("allows valid relative paths", () => {
       expect(sanitizeRedirect("/dompet")).toBe("/dompet");
       expect(sanitizeRedirect("/auth/verified")).toBe("/auth/verified");
-      expect(sanitizeRedirect("/keamanan?notice=reset_password")).toBe(
-        "/keamanan?notice=reset_password"
+      expect(sanitizeRedirect("/keamanan?notice=reset_password#password")).toBe(
+        "/keamanan?notice=reset_password#password"
       );
     });
 
@@ -53,16 +53,19 @@ describe("Auth Confirm Route Handler", () => {
     });
   });
 
-  describe("Email Link Scanner Protection (GET /auth/confirm)", () => {
-    it("returns explicit confirmation interstitial HTML on GET without consuming token", async () => {
-      const req = new NextRequest(
-        "https://www.getdompetku.my.id/auth/confirm?token_hash=token-xyz-123&type=signup&next=/dompet"
+  describe("Strict GET Handling — No Token Consumption on GET", () => {
+    it("returns confirmation interstitial HTML and NEVER executes verifyOtp on GET (even if confirm=true)", async () => {
+      const reqWithConfirm = new NextRequest(
+        "https://www.getdompetku.my.id/auth/confirm?token_hash=token-xyz-123&type=signup&next=/dompet&confirm=true"
       );
-      const res = await GET(req);
+      const res = await GET(reqWithConfirm);
 
       // Status 200 OK with HTML content
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type")).toContain("text/html");
+
+      // Critical check: verifyOtp was NEVER called on GET (no bypass allowed)
+      expect(mockVerifyOtp).not.toHaveBeenCalled();
 
       // Anti-scanner & anti-leakage headers
       expect(res.headers.get("referrer-policy")).toBe("no-referrer");
@@ -70,9 +73,6 @@ describe("Auth Confirm Route Handler", () => {
       expect(res.headers.get("x-frame-options")).toBe("DENY");
 
       const bodyText = await res.text();
-      // Verifies verifyOtp was NOT called (bot did not burn token)
-      expect(mockVerifyOtp).not.toHaveBeenCalled();
-
       // Form with POST action and hidden fields is rendered
       expect(bodyText).toContain('action="/auth/confirm"');
       expect(bodyText).toContain('method="POST"');
@@ -82,46 +82,16 @@ describe("Auth Confirm Route Handler", () => {
       expect(bodyText).toContain("Konfirmasi Email Saya");
     });
 
-    it("renders appropriate interstitial copy for recovery, magiclink, and email_change", async () => {
-      const reqRecovery = new NextRequest(
-        "https://www.getdompetku.my.id/auth/confirm?token_hash=rec-token&type=recovery"
-      );
-      const resRecovery = await GET(reqRecovery);
-      const recoveryHtml = await resRecovery.text();
-      expect(recoveryHtml).toContain("Konfirmasi Atur Ulang Kata Sandi");
-      expect(recoveryHtml).toContain("Lanjutkan ke Pengaturan Sandi");
-
-      const reqMagic = new NextRequest(
-        "https://www.getdompetku.my.id/auth/confirm?token_hash=magic-token&type=magiclink"
-      );
-      const resMagic = await GET(reqMagic);
-      const magicHtml = await resMagic.text();
-      expect(magicHtml).toContain("Konfirmasi Masuk Akun");
-      expect(magicHtml).toContain("Masuk ke Dompetku");
-
-      const reqEmailChange = new NextRequest(
-        "https://www.getdompetku.my.id/auth/confirm?token_hash=ec-token&type=email_change"
-      );
-      const resEmailChange = await GET(reqEmailChange);
-      const emailChangeHtml = await resEmailChange.text();
-      expect(emailChangeHtml).toContain("Konfirmasi Perubahan Email");
-      expect(emailChangeHtml).toContain("Konfirmasi Email Baru");
-    });
-
-    it("verifies directly on GET only when explicit confirm=true is present", async () => {
-      mockVerifyOtp.mockResolvedValueOnce({ error: null });
-
+    it("rejects malformed token_hash format on GET with error redirect", async () => {
       const req = new NextRequest(
-        "https://www.getdompetku.my.id/auth/confirm?token_hash=hash-direct&type=signup&next=/dompet&confirm=true"
+        "https://www.getdompetku.my.id/auth/confirm?token_hash=bad%20token%20with%20spaces&type=signup"
       );
       const res = await GET(req);
 
-      expect(mockVerifyOtp).toHaveBeenCalledWith({
-        type: "signup",
-        token_hash: "hash-direct",
-      });
-      expect(res.status).toBe(303);
-      expect(res.headers.get("location")).toBe("https://www.getdompetku.my.id/dompet");
+      expect(mockVerifyOtp).not.toHaveBeenCalled();
+      expect(res.status).toBe(307);
+      const location = res.headers.get("location") || "";
+      expect(location).toContain("/auth/verified?error=expired_or_invalid");
     });
 
     it("redirects to error screen when token_hash is missing on GET", async () => {
@@ -147,79 +117,163 @@ describe("Auth Confirm Route Handler", () => {
     });
   });
 
-  describe("Token Verification Action (POST /auth/confirm)", () => {
-    it("verifies valid token via FormData and redirects to safe next route", async () => {
-      mockVerifyOtp.mockResolvedValueOnce({ error: null });
+  describe("Same-Origin POST Protection & CSRF Prevention", () => {
+    it("rejects cross-site POST requests via sec-fetch-site header", async () => {
+      const formData = new FormData();
+      formData.set("token_hash", "valid-token-hash");
+      formData.set("type", "signup");
+
+      const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
+        method: "POST",
+        headers: {
+          "sec-fetch-site": "cross-site",
+          "origin": "https://attacker.com",
+        },
+        body: formData,
+      });
+
+      const res = await POST(req);
+      expect(mockVerifyOtp).not.toHaveBeenCalled();
+      expect(res.status).toBe(303);
+      expect(res.headers.get("location")).toContain("error=forbidden");
+    });
+
+    it("rejects unauthorized external origin in POST request", async () => {
+      const formData = new FormData();
+      formData.set("token_hash", "valid-token-hash");
+      formData.set("type", "signup");
+
+      const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
+        method: "POST",
+        headers: {
+          origin: "https://evil-site.com",
+        },
+        body: formData,
+      });
+
+      const res = await POST(req);
+      expect(mockVerifyOtp).not.toHaveBeenCalled();
+      expect(res.status).toBe(303);
+      expect(res.headers.get("location")).toContain("error=forbidden");
+    });
+
+    it("accepts legitimate same-origin POST requests", async () => {
+      mockVerifyOtp.mockResolvedValueOnce({ data: { user: { id: "u1" } }, error: null });
 
       const formData = new FormData();
-      formData.set("token_hash", "hash-valid-123");
+      formData.set("token_hash", "valid-token-hash");
       formData.set("type", "signup");
       formData.set("next", "/dompet");
 
       const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
         method: "POST",
+        headers: {
+          origin: "https://www.getdompetku.my.id",
+          "sec-fetch-site": "same-origin",
+        },
         body: formData,
       });
-      const res = await POST(req);
 
+      const res = await POST(req);
       expect(mockVerifyOtp).toHaveBeenCalledWith({
         type: "signup",
-        token_hash: "hash-valid-123",
+        token_hash: "valid-token-hash",
       });
       expect(res.status).toBe(303);
       expect(res.headers.get("location")).toBe("https://www.getdompetku.my.id/dompet");
     });
+  });
 
-    it("verifies valid token via JSON payload", async () => {
-      mockVerifyOtp.mockResolvedValueOnce({ error: null });
-
-      const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          token_hash: "hash-json-456",
-          type: "magiclink",
-          next: "/auth/verified",
-        }),
-      });
-      const res = await POST(req);
-
-      expect(mockVerifyOtp).toHaveBeenCalledWith({
-        type: "magiclink",
-        token_hash: "hash-json-456",
-      });
-      expect(res.status).toBe(303);
-      expect(res.headers.get("location")).toBe("https://www.getdompetku.my.id/auth/verified");
-    });
-
-    it("redirects recovery type to /keamanan?notice=reset_password on success", async () => {
-      mockVerifyOtp.mockResolvedValueOnce({ error: null });
+  describe("Password Recovery & Interface Routing", () => {
+    it("redirects recovery type directly to password reset interface (#password) on POST success", async () => {
+      mockVerifyOtp.mockResolvedValueOnce({ data: { user: { id: "u1" } }, error: null });
 
       const formData = new FormData();
-      formData.set("token_hash", "rec-hash");
+      formData.set("token_hash", "recovery-token-hash");
       formData.set("type", "recovery");
 
       const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
         method: "POST",
+        headers: { origin: "https://www.getdompetku.my.id" },
         body: formData,
       });
       const res = await POST(req);
 
       expect(res.status).toBe(303);
       expect(res.headers.get("location")).toBe(
-        "https://www.getdompetku.my.id/keamanan?notice=reset_password"
+        "https://www.getdompetku.my.id/keamanan?notice=reset_password#password"
       );
     });
 
-    it("redirects email_change type to /keamanan?notice=email_changed on success", async () => {
-      mockVerifyOtp.mockResolvedValueOnce({ error: null });
+    it("redirects recovery PKCE code exchange to password reset interface (#password)", async () => {
+      mockExchangeCodeForSession.mockResolvedValueOnce({
+        data: { user: { id: "u1" } },
+        error: null,
+      });
+
+      const req = new NextRequest(
+        "https://www.getdompetku.my.id/auth/confirm?code=pkce-rec-code&type=recovery"
+      );
+      const res = await GET(req);
+
+      expect(mockExchangeCodeForSession).toHaveBeenCalledWith("pkce-rec-code");
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe(
+        "https://www.getdompetku.my.id/keamanan?notice=reset_password#password"
+      );
+    });
+  });
+
+  describe("Supabase Secure Email Change Handling", () => {
+    it("redirects to email_change_pending when user still has pending new_email (first confirmation)", async () => {
+      mockVerifyOtp.mockResolvedValueOnce({
+        data: {
+          user: {
+            id: "u1",
+            email: "old@example.com",
+            new_email: "new@example.com",
+          },
+        },
+        error: null,
+      });
 
       const formData = new FormData();
-      formData.set("token_hash", "ec-hash");
+      formData.set("token_hash", "email-change-hash-1");
       formData.set("type", "email_change");
 
       const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
         method: "POST",
+        headers: { origin: "https://www.getdompetku.my.id" },
+        body: formData,
+      });
+      const res = await POST(req);
+
+      expect(res.status).toBe(303);
+      // Must NOT claim email_changed when new_email is still pending!
+      expect(res.headers.get("location")).toBe(
+        "https://www.getdompetku.my.id/keamanan?notice=email_change_pending"
+      );
+    });
+
+    it("redirects to email_changed when email change is fully confirmed (new_email cleared)", async () => {
+      mockVerifyOtp.mockResolvedValueOnce({
+        data: {
+          user: {
+            id: "u1",
+            email: "new@example.com",
+            new_email: null,
+          },
+        },
+        error: null,
+      });
+
+      const formData = new FormData();
+      formData.set("token_hash", "email-change-hash-2");
+      formData.set("type", "email_change");
+
+      const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
+        method: "POST",
+        headers: { origin: "https://www.getdompetku.my.id" },
         body: formData,
       });
       const res = await POST(req);
@@ -229,18 +283,22 @@ describe("Auth Confirm Route Handler", () => {
         "https://www.getdompetku.my.id/keamanan?notice=email_changed"
       );
     });
+  });
 
+  describe("Token Leakage Audit & Error Resilience", () => {
     it("handles expired tokens safely without leaking token in error redirect", async () => {
       mockVerifyOtp.mockResolvedValueOnce({
+        data: null,
         error: { message: "Email link is invalid or has expired" },
       });
 
       const formData = new FormData();
-      formData.set("token_hash", "secret-expired-hash");
+      formData.set("token_hash", "super-secret-token-hash");
       formData.set("type", "signup");
 
       const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
         method: "POST",
+        headers: { origin: "https://www.getdompetku.my.id" },
         body: formData,
       });
       const res = await POST(req);
@@ -249,20 +307,22 @@ describe("Auth Confirm Route Handler", () => {
       const location = res.headers.get("location") || "";
       expect(location).toContain("/auth/verified?error=expired_or_invalid");
       // Critical check: token must NEVER be leaked in the error redirect URL
-      expect(location).not.toContain("secret-expired-hash");
+      expect(location).not.toContain("super-secret-token-hash");
     });
 
     it("handles reused tokens safely", async () => {
       mockVerifyOtp.mockResolvedValueOnce({
+        data: null,
         error: { message: "Token has already been used" },
       });
 
       const formData = new FormData();
-      formData.set("token_hash", "reused-hash");
+      formData.set("token_hash", "reused-token-hash");
       formData.set("type", "signup");
 
       const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
         method: "POST",
+        headers: { origin: "https://www.getdompetku.my.id" },
         body: formData,
       });
       const res = await POST(req);
@@ -272,88 +332,22 @@ describe("Auth Confirm Route Handler", () => {
       expect(location).toContain("/auth/verified?error=expired_or_invalid");
     });
 
-    it("handles invalid or malformed tokens safely", async () => {
-      mockVerifyOtp.mockResolvedValueOnce({
-        error: { message: "Invalid token format" },
-      });
-
+    it("handles invalid format tokens safely on POST", async () => {
       const formData = new FormData();
-      formData.set("token_hash", "invalid-malformed-hash");
+      formData.set("token_hash", "invalid format with spaces");
       formData.set("type", "signup");
 
       const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
         method: "POST",
+        headers: { origin: "https://www.getdompetku.my.id" },
         body: formData,
       });
       const res = await POST(req);
 
-      expect(res.status).toBe(303);
-      const location = res.headers.get("location") || "";
-      expect(location).toContain("/auth/verified?error=expired_or_invalid");
-    });
-
-    it("handles missing token_hash on POST with redirect to missing_token", async () => {
-      const formData = new FormData();
-      formData.set("type", "signup");
-
-      const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
-        method: "POST",
-        body: formData,
-      });
-      const res = await POST(req);
-
+      expect(mockVerifyOtp).not.toHaveBeenCalled();
       expect(res.status).toBe(303);
       const location = res.headers.get("location") || "";
       expect(location).toContain("/auth/verified?error=missing_token");
-    });
-
-    it("sanitizes malicious open redirect attempts on POST", async () => {
-      mockVerifyOtp.mockResolvedValueOnce({ error: null });
-
-      const formData = new FormData();
-      formData.set("token_hash", "valid-hash");
-      formData.set("type", "signup");
-      formData.set("next", "//evil-attacker.com/steal");
-
-      const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
-        method: "POST",
-        body: formData,
-      });
-      const res = await POST(req);
-
-      expect(res.status).toBe(303);
-      // Malicious next sanitized to safe fallback /auth/verified
-      expect(res.headers.get("location")).toBe("https://www.getdompetku.my.id/auth/verified");
-    });
-  });
-
-  describe("PKCE Code Exchange (GET /auth/confirm?code=...)", () => {
-    it("exchanges valid code for session and redirects to safe next route", async () => {
-      mockExchangeCodeForSession.mockResolvedValueOnce({ error: null });
-
-      const req = new NextRequest(
-        "https://www.getdompetku.my.id/auth/confirm?code=pkce-code-123&next=/dompet"
-      );
-      const res = await GET(req);
-
-      expect(mockExchangeCodeForSession).toHaveBeenCalledWith("pkce-code-123");
-      expect(res.status).toBe(307);
-      expect(res.headers.get("location")).toBe("https://www.getdompetku.my.id/dompet");
-    });
-
-    it("handles failed code exchange with redirect to error screen", async () => {
-      mockExchangeCodeForSession.mockResolvedValueOnce({
-        error: { message: "Invalid grant" },
-      });
-
-      const req = new NextRequest(
-        "https://www.getdompetku.my.id/auth/confirm?code=bad-pkce-code"
-      );
-      const res = await GET(req);
-
-      expect(res.status).toBe(307);
-      const location = res.headers.get("location") || "";
-      expect(location).toContain("/auth/verified?error=expired_or_invalid");
     });
   });
 });

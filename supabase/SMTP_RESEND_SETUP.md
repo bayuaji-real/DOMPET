@@ -82,21 +82,30 @@ Dokumen ini memuat langkah manual terverifikasi untuk pemilik proyek (*Project O
 
 ---
 
-## 6. Langkah 4: Konfigurasi URL Configuration & Redirect URLs di Supabase
+## 6. Langkah 4: Konfigurasi URL Configuration & Redirect URLs Eksak di Supabase
 
-Sebelum memperbarui template email, pastikan URL aplikasi telah terdaftar di Supabase:
+Untuk keamanan maksimal dan mencegah *open redirect* tanpa menggunakan wildcard (`**`) yang berlebihan, daftarkan rute redirect produksi eksak berikut:
 1. Di Supabase -> **Authentication** -> **URL Configuration**:
    - **Site URL:** `https://www.getdompetku.my.id`
-   - **Redirect URLs:** Tambahkan daftar berikut:
-     - `https://www.getdompetku.my.id/**`
+   - **Redirect URLs (Rute Produksi & Pengujian Eksak):**
      - `https://www.getdompetku.my.id/auth/confirm`
      - `https://www.getdompetku.my.id/auth/callback`
      - `https://www.getdompetku.my.id/auth/verified`
-     - `https://getdompetku.my.id/**`
+     - `https://www.getdompetku.my.id/keamanan`
+     - `https://www.getdompetku.my.id/dompet`
+     - `https://www.getdompetku.my.id/`
      - `https://getdompetku.my.id/auth/confirm`
      - `https://getdompetku.my.id/auth/callback`
      - `https://getdompetku.my.id/auth/verified`
-     - `http://localhost:3000/**` *(untuk pengujian lokal)*
+     - `https://getdompetku.my.id/keamanan`
+     - `https://getdompetku.my.id/dompet`
+     - `https://getdompetku.my.id/`
+     - `http://localhost:3000/auth/confirm`
+     - `http://localhost:3000/auth/callback`
+     - `http://localhost:3000/auth/verified`
+     - `http://localhost:3000/keamanan`
+     - `http://localhost:3000/dompet`
+     - `http://localhost:3000/`
 2. Klik **Save**.
 
 ---

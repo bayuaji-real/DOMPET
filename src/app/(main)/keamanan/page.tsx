@@ -20,8 +20,24 @@ export default function KeamananPage() {
   const [pin, setPin] = React.useState(""); const [pin2, setPin2] = React.useState("");
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
   const [confirmText, setConfirmText] = React.useState(""); const [busy, setBusy] = React.useState(false); const [delErr, setDelErr] = React.useState("");
+  const [authNotice, setAuthNotice] = React.useState<string | null>(null);
+
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  React.useEffect(() => { setHasPin(!!localStorage.getItem(PIN_KEY)); }, []);
+  React.useEffect(() => {
+    setHasPin(!!localStorage.getItem(PIN_KEY));
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const n = params.get("notice");
+      if (n) {
+        setAuthNotice(n);
+        if (n === "reset_password" || window.location.hash === "#password") {
+          setTimeout(() => {
+            document.getElementById("password")?.scrollIntoView({ behavior: "smooth" });
+          }, 150);
+        }
+      }
+    }
+  }, []);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,11 +61,34 @@ export default function KeamananPage() {
     } catch { setDelErr("Akun belum bisa dihapus. Coba lagi sebentar."); setBusy(false); }
   };
 
+  const isResetPasswordMode = authNotice === "reset_password";
+
   return (
     <div className="pb-24">
       <TopHeader title="Keamanan" />
       <div className="space-y-4 px-4 pt-2">
         <PageHero title="Keamanan" desc="Kata sandi, PIN, verifikasi, dan notifikasi." />
+
+        {/* Notifikasi Khusus Alur Autentikasi */}
+        {authNotice === "reset_password" && (
+          <Notice role="status" tone="emerald" emoji="🔑">
+            <b>Mode Pemulihan Akun:</b> Silakan masukkan kata sandi baru untuk akun Dompetku kamu pada formulir di bawah ini.
+          </Notice>
+        )}
+        {authNotice === "email_change_pending" && (
+          <Notice role="status" tone="amber" emoji="✉️">
+            <b>Konfirmasi Pertama Berhasil:</b> Buka dan klik tautan konfirmasi yang dikirimkan ke alamat email kamu yang satu lagi untuk menyelesaikan perubahan email.
+          </Notice>
+        )}
+        {authNotice === "email_changed" && (
+          <Notice role="status" tone="emerald" emoji="✅">
+            <b>Alamat Email Diperbarui:</b> Alamat email akun Dompetku kamu berhasil diperbarui sepenuhnya.
+          </Notice>
+        )}
+
+        {/* Jika dalam mode reset password, tampilkan PasswordCard di paling atas agar langsung terlihat */}
+        {isResetPasswordMode && <PasswordCard isResetMode={true} />}
+
         <section aria-label="PIN aplikasi" className="space-y-3 rounded-3xl border border-border/70 bg-card p-4 shadow-xs">
           <h2 className="flex items-center gap-2.5 border-b border-border/50 pb-2.5 text-sm font-extrabold"><IconBox tone="neon"><ShieldCheck className="size-[18px]" aria-hidden /></IconBox> PIN aplikasi</h2>
           <p className="text-xs text-muted-foreground">Kunci layar di perangkat ini. Tidak menggantikan login.</p>
@@ -62,7 +101,7 @@ export default function KeamananPage() {
           {hasPin && <Button variant="outline" className="h-10 w-full rounded-2xl text-xs" onClick={removePin}>Matikan PIN</Button>}
         </section>
 
-        <PasswordCard />
+        {!isResetPasswordMode && <PasswordCard isResetMode={false} />}
 
         <MfaCard />
 

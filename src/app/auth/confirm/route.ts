@@ -2,7 +2,7 @@ import { type EmailOtpType } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-const VALID_OTP_TYPES: ReadonlySet<string> = new Set([
+const VALID_OTP_TYPES: ReadonlySet<EmailOtpType> = new Set([
   "signup",
   "recovery",
   "magiclink",
@@ -10,6 +10,22 @@ const VALID_OTP_TYPES: ReadonlySet<string> = new Set([
   "invite",
   "email",
 ]);
+
+function validateOtpType(rawType: string | null): EmailOtpType {
+  if (!rawType) return "signup";
+  const trimmed = rawType.trim().toLowerCase();
+  if (VALID_OTP_TYPES.has(trimmed as EmailOtpType)) {
+    return trimmed as EmailOtpType;
+  }
+  return "signup";
+}
+
+function isValidTokenHash(tokenHash: string | null): boolean {
+  if (!tokenHash || typeof tokenHash !== "string") return false;
+  const trimmed = tokenHash.trim();
+  // Valid token hashes: alphanumeric, hyphen, underscore, length 6-256
+  return /^[A-Za-z0-9_-]{6,256}$/.test(trimmed);
+}
 
 function escapeHtml(unsafe: string): string {
   return unsafe
@@ -39,6 +55,50 @@ export function sanitizeRedirect(next: string | null): string {
   } catch {
     return "/auth/verified";
   }
+}
+
+function isSameOriginPost(request: NextRequest): boolean {
+  const secFetchSite = request.headers.get("sec-fetch-site");
+  // Tolak tegas jika teridentifikasi lintas domain (cross-site)
+  if (secFetchSite && secFetchSite === "cross-site") {
+    return false;
+  }
+
+  const allowedHosts = new Set([
+    "www.getdompetku.my.id",
+    "getdompetku.my.id",
+    "localhost",
+    "127.0.0.1",
+  ]);
+
+  const hostHeader = request.headers.get("host");
+  if (hostHeader) {
+    allowedHosts.add(hostHeader.split(":")[0]);
+  }
+
+  const originHeader = request.headers.get("origin");
+  if (originHeader) {
+    try {
+      const originUrl = new URL(originHeader);
+      return allowedHosts.has(originUrl.hostname);
+    } catch {
+      return false;
+    }
+  }
+
+  const refererHeader = request.headers.get("referer");
+  if (refererHeader) {
+    try {
+      const refererUrl = new URL(refererHeader);
+      return allowedHosts.has(refererUrl.hostname);
+    } catch {
+      return false;
+    }
+  }
+
+  // Jika tidak ada Origin / Referer (misal browser privacy mode),
+  // pastikan Sec-Fetch-Site bukan cross-site
+  return secFetchSite !== "cross-site";
 }
 
 function getFlowDetails(type: EmailOtpType): { title: string; description: string; cta: string } {
@@ -236,22 +296,28 @@ async function handleVerification(
 ): Promise<NextResponse> {
   const supabase = await createClient();
 
-  const { error } = await supabase.auth.verifyOtp({
+  const { data, error } = await supabase.auth.verifyOtp({
     type,
     token_hash: tokenHash,
   });
 
   if (!error) {
     if (type === "recovery") {
-      return NextResponse.redirect(new URL("/keamanan?notice=reset_password", requestUrl), 303);
+      // Mengarahkan langsung ke antarmuka atur ulang kata sandi di /keamanan#password
+      return NextResponse.redirect(new URL("/keamanan?notice=reset_password#password", requestUrl), 303);
     }
     if (type === "email_change") {
+      // Mempertahankan perilaku Supabase Secure Email Change:
+      // Jika data.user?.new_email masih ada, berarti masih menunggu konfirmasi dari alamat email satunya
+      if (data?.user?.new_email) {
+        return NextResponse.redirect(new URL("/keamanan?notice=email_change_pending", requestUrl), 303);
+      }
       return NextResponse.redirect(new URL("/keamanan?notice=email_changed", requestUrl), 303);
     }
     return NextResponse.redirect(new URL(safeNext, requestUrl), 303);
   }
 
-  // Tangani kegagalan verifikasi (kedaluwarsa, tidak valid, atau sudah dipakai)
+  // Tangani kegagalan verifikasi (kedaluwarsa, tidak valid, atau sudah dipakai) tanpa membocorkan token
   const errorUrl = new URL("/auth/verified", requestUrl);
   errorUrl.searchParams.set("error", "expired_or_invalid");
   errorUrl.searchParams.set("error_description", error.message);
@@ -262,10 +328,9 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const token_hash = searchParams.get("token_hash");
   const rawType = searchParams.get("type");
-  const type: EmailOtpType = (rawType && VALID_OTP_TYPES.has(rawType) ? rawType : "signup") as EmailOtpType;
+  const type = validateOtpType(rawType);
   const next = searchParams.get("next");
   const code = searchParams.get("code");
-  const confirmParam = searchParams.get("confirm");
   const errorParam = searchParams.get("error");
   const errorDescription = searchParams.get("error_description");
 
@@ -281,15 +346,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(errorUrl);
   }
 
-  // Alur 1: Menggunakan PKCE code exchange
+  // Alur 1: Menggunakan PKCE code exchange (OAuth callback & backward compatibility)
   if (code) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       if (type === "recovery") {
-        return NextResponse.redirect(new URL("/keamanan?notice=reset_password", request.url));
+        return NextResponse.redirect(new URL("/keamanan?notice=reset_password#password", request.url));
       }
       if (type === "email_change") {
+        if (data?.user?.new_email) {
+          return NextResponse.redirect(new URL("/keamanan?notice=email_change_pending", request.url));
+        }
         return NextResponse.redirect(new URL("/keamanan?notice=email_changed", request.url));
       }
       return NextResponse.redirect(new URL(safeNext, request.url));
@@ -300,16 +368,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(errorUrl);
   }
 
-  // Alur 2: Menggunakan token_hash & OTP verification
+  // Alur 2: Menggunakan token_hash
+  // MANDAT KEAMANAN KETAT:
+  // Permintaan GET yang memuat token_hash HANYA merender layar konfirmasi (interstitial).
+  // Tidak ada bypass confirm=true pada GET. Hanya aksi POST eksplisit yang boleh mengeksekusi verifyOtp.
   if (token_hash) {
-    // Jika parameter konfirmasi eksplisit disertakan (misal pemanggilan API langsung atau backward-compat),
-    // verifikasi langsung dijalankan
-    if (confirmParam === "true" || confirmParam === "1") {
-      return await handleVerification(token_hash, type, safeNext, request.url);
+    if (!isValidTokenHash(token_hash)) {
+      const errorUrl = new URL("/auth/verified", request.url);
+      errorUrl.searchParams.set("error", "expired_or_invalid");
+      errorUrl.searchParams.set("error_description", "Format token tidak valid.");
+      return NextResponse.redirect(errorUrl);
     }
 
-    // Default: Tampilkan layar konfirmasi eksplisit (interstitial) untuk mencegah bot / email link scanner
-    // menghanguskan single-use token secara prematur saat crawling HTTP GET.
     const html = renderInterstitialHtml(token_hash, type, safeNext);
     return new NextResponse(html, {
       status: 200,
@@ -318,6 +388,7 @@ export async function GET(request: NextRequest) {
         "Referrer-Policy": "no-referrer",
         "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
         "Pragma": "no-cache",
+        "Expires": "0",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
       },
@@ -335,6 +406,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  // Proteksi Same-Origin untuk mencegah eksploitasi CSRF / cross-site form submission
+  if (!isSameOriginPost(request)) {
+    const errorUrl = new URL("/auth/verified", request.url);
+    errorUrl.searchParams.set("error", "forbidden");
+    errorUrl.searchParams.set("error_description", "Permintaan lintas domain (cross-site) tidak diizinkan.");
+    return NextResponse.redirect(errorUrl, 303);
+  }
+
   let token_hash: string | null = null;
   let rawType: string | null = null;
   let next: string | null = null;
@@ -369,10 +448,10 @@ export async function POST(request: NextRequest) {
     next = next || searchParams.get("next");
   }
 
-  const type: EmailOtpType = (rawType && VALID_OTP_TYPES.has(rawType) ? rawType : "signup") as EmailOtpType;
+  const type = validateOtpType(rawType);
   const safeNext = sanitizeRedirect(next);
 
-  if (!token_hash) {
+  if (!isValidTokenHash(token_hash)) {
     const fallbackUrl = new URL("/auth/verified", request.url);
     fallbackUrl.searchParams.set("error", "missing_token");
     fallbackUrl.searchParams.set(
@@ -382,5 +461,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.redirect(fallbackUrl, 303);
   }
 
-  return await handleVerification(token_hash, type, safeNext, request.url);
+  return await handleVerification(token_hash!, type, safeNext, request.url);
 }
