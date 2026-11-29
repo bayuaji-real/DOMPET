@@ -129,7 +129,7 @@ export function CheckEmailCard({
       <div className="space-y-2.5 pt-1">
         {isGmail && (
           <a
-            href="https://mail.google.com/mail/u/0/#search/from%3Anoreply%40getdompetku.my.id+OR+Dompetku"
+            href="https://mail.google.com/mail/u/0/#search/from%3Agetdompetku.my.id+OR+Dompetku"
             target="_blank"
             rel="noopener noreferrer"
             className="w-full h-11 flex items-center justify-center gap-2 rounded-2xl [background-color:var(--color-teal-700)] bg-gradient-to-r from-teal-700 to-emerald-700 hover:from-teal-800 hover:to-emerald-800 text-white font-bold text-xs shadow-lg shadow-teal-500/25 active:scale-[0.98] transition-all cursor-pointer"

@@ -7,10 +7,15 @@
  * - Primary accent: #008A78
  * - Heading: #172B27
  * - Body text: #52625F
- * - Logo HTTPS: https://getdompetku.my.id/logo.png
+ * - Logo HTTPS Canonical: https://www.getdompetku.my.id/logo.png
+ * - Link Origin Canonical: https://www.getdompetku.my.id
+ * - First-party verification routes: /auth/confirm?token_hash={{ .TokenHash }}&type=...
  * - Kompatibel dengan Gmail, Outlook (VML fallback), Apple Mail
  * - 100% inline CSS & table-based layout tanpa JS / font eksternal
  */
+
+export const CANONICAL_ORIGIN = "https://www.getdompetku.my.id";
+export const CANONICAL_LOGO_URL = "https://www.getdompetku.my.id/logo.png";
 
 export interface EmailTemplateConfig {
   id: string;
@@ -20,7 +25,7 @@ export interface EmailTemplateConfig {
   headline: string;
   bodyParagraphs: string[];
   ctaText?: string;
-  ctaUrl?: string; // e.g. {{ .ConfirmationURL }}
+  ctaUrl?: string; // First-party verification URL with {{ .TokenHash }}
   tokenCode?: string; // e.g. {{ .Token }}
   secondaryUrlNote?: boolean;
   securityNotice: string;
@@ -122,12 +127,12 @@ export function buildDompetkuEmailHtml(config: EmailTemplateConfig): string {
               <table border="0" cellpadding="0" cellspacing="0" width="100%" role="presentation">
                 <tr>
                   <td align="left" valign="middle" style="width: 44px;">
-                    <a href="https://getdompetku.my.id" target="_blank" style="text-decoration: none; display: inline-block;">
-                      <img src="https://getdompetku.my.id/logo.png" alt="Dompetku" width="40" height="40" style="display: block; border: 0; outline: none; text-decoration: none; border-radius: 10px; width: 40px; height: 40px;" />
+                    <a href="${CANONICAL_ORIGIN}" target="_blank" style="text-decoration: none; display: inline-block;">
+                      <img src="${CANONICAL_LOGO_URL}" alt="Dompetku" width="40" height="40" style="display: block; border: 0; outline: none; text-decoration: none; border-radius: 10px; width: 40px; height: 40px;" />
                     </a>
                   </td>
                   <td align="left" valign="middle" style="padding-left: 12px;">
-                    <a href="https://getdompetku.my.id" target="_blank" style="text-decoration: none;">
+                    <a href="${CANONICAL_ORIGIN}" target="_blank" style="text-decoration: none;">
                       <span style="font-size: 18px; font-weight: 800; color: #172B27; letter-spacing: -0.3px; display: block; line-height: 22px;">Dompetku</span>
                       <span style="font-size: 11px; font-weight: 500; color: #008A78; letter-spacing: 0.2px; display: block; line-height: 14px;">Keuangan Pribadi &amp; AI</span>
                     </a>
@@ -173,7 +178,7 @@ export function buildDompetkuEmailHtml(config: EmailTemplateConfig): string {
                   <td align="center" style="font-size: 12px; color: #52625F; line-height: 18px; text-align: center;">
                     <span style="font-weight: 600; color: #172B27;">Dompetku</span> &mdash; Keuangan Pribadi &amp; AI
                     <br />
-                    <a href="https://getdompetku.my.id" target="_blank" style="color: #008A78; text-decoration: none; font-weight: 500;">getdompetku.my.id</a>
+                    <a href="${CANONICAL_ORIGIN}" target="_blank" style="color: #008A78; text-decoration: none; font-weight: 500;">getdompetku.my.id</a>
                   </td>
                 </tr>
                 <tr>
@@ -200,6 +205,7 @@ export function buildDompetkuEmailHtml(config: EmailTemplateConfig): string {
 
 /**
  * 1. Signup Confirmation Email
+ * First-party verification URL: https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next=/auth/verified
  */
 export const signupConfirmationTemplate: EmailTemplateConfig = {
   id: "confirm-signup",
@@ -212,7 +218,7 @@ export const signupConfirmationTemplate: EmailTemplateConfig = {
     "Verifikasi alamat email kamu dengan menekan tombol di bawah ini untuk mengaktifkan akun Dompetku.",
   ],
   ctaText: "Verifikasi Email Saya",
-  ctaUrl: "{{ .ConfirmationURL }}",
+  ctaUrl: "https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next=/auth/verified",
   secondaryUrlNote: true,
   securityNotice:
     "Jika kamu tidak merasa mendaftar akun Dompetku, abaikan email ini. Jangan bagikan tautan verifikasi kepada siapa pun.",
@@ -221,6 +227,7 @@ export const signupConfirmationTemplate: EmailTemplateConfig = {
 
 /**
  * 2. Reset Password Email
+ * First-party verification URL: https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/keamanan?notice=reset_password
  */
 export const resetPasswordTemplate: EmailTemplateConfig = {
   id: "reset-password",
@@ -233,7 +240,7 @@ export const resetPasswordTemplate: EmailTemplateConfig = {
     "Tekan tombol di bawah ini untuk membuat kata sandi baru yang aman bagi akunmu.",
   ],
   ctaText: "Atur Ulang Kata Sandi",
-  ctaUrl: "{{ .ConfirmationURL }}",
+  ctaUrl: "https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/keamanan?notice=reset_password",
   secondaryUrlNote: true,
   securityNotice:
     "Jika kamu tidak meminta pengaturan ulang kata sandi, abaikan email ini. Akunmu tetap aman dan kata sandimu saat ini tidak berubah.",
@@ -242,6 +249,7 @@ export const resetPasswordTemplate: EmailTemplateConfig = {
 
 /**
  * 3. Magic Link Email
+ * First-party verification URL: https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=magiclink&next=/dompet
  */
 export const magicLinkTemplate: EmailTemplateConfig = {
   id: "magic-link",
@@ -254,7 +262,7 @@ export const magicLinkTemplate: EmailTemplateConfig = {
     "Tautan ini hanya berlaku untuk satu kali pemakaian dan memiliki batas waktu.",
   ],
   ctaText: "Masuk ke Dompetku",
-  ctaUrl: "{{ .ConfirmationURL }}",
+  ctaUrl: "https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=magiclink&next=/dompet",
   secondaryUrlNote: true,
   securityNotice:
     "Tautan ini bersifat rahasia dan memberikan akses langsung ke akunmu. Jika kamu tidak meminta tautan masuk ini, abaikan email ini.",
@@ -263,6 +271,7 @@ export const magicLinkTemplate: EmailTemplateConfig = {
 
 /**
  * 4. Email Address Change
+ * First-party verification URL: https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=email_change&next=/keamanan?notice=email_changed
  */
 export const changeEmailTemplate: EmailTemplateConfig = {
   id: "change-email",
@@ -275,7 +284,7 @@ export const changeEmailTemplate: EmailTemplateConfig = {
     "Tekan tombol di bawah ini untuk mengonfirmasi bahwa alamat email baru ini aktif dan milik kamu.",
   ],
   ctaText: "Konfirmasi Email Baru",
-  ctaUrl: "{{ .ConfirmationURL }}",
+  ctaUrl: "https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=email_change&next=/keamanan?notice=email_changed",
   secondaryUrlNote: true,
   securityNotice:
     "Jika kamu tidak meminta perubahan alamat email ini, segera masuk ke akunmu untuk mengamankan kredensial atau hubungi tim bantuan Dompetku.",
@@ -284,6 +293,7 @@ export const changeEmailTemplate: EmailTemplateConfig = {
 
 /**
  * 5. Reauthentication
+ * Uses 6-digit {{ .Token }} without ConfirmationURL link
  */
 export const reauthenticationTemplate: EmailTemplateConfig = {
   id: "reauthentication",
@@ -303,6 +313,7 @@ export const reauthenticationTemplate: EmailTemplateConfig = {
 
 /**
  * 6. User Invitation
+ * First-party verification URL: https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/auth/verified
  */
 export const inviteUserTemplate: EmailTemplateConfig = {
   id: "invite-user",
@@ -315,7 +326,7 @@ export const inviteUserTemplate: EmailTemplateConfig = {
     "Tekan tombol di bawah ini untuk menerima undangan dan mengatur akunmu.",
   ],
   ctaText: "Terima Undangan & Mulai",
-  ctaUrl: "{{ .ConfirmationURL }}",
+  ctaUrl: "https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/auth/verified",
   secondaryUrlNote: true,
   securityNotice:
     "Jika kamu merasa tidak seharusnya menerima undangan ini, kamu dapat mengabaikan email ini.",
@@ -324,6 +335,7 @@ export const inviteUserTemplate: EmailTemplateConfig = {
 
 /**
  * 7. Security Alert Notification
+ * Custom notification, link to /keamanan
  */
 export const securityAlertTemplate: EmailTemplateConfig = {
   id: "security-alert",
@@ -336,7 +348,7 @@ export const securityAlertTemplate: EmailTemplateConfig = {
     "Jika tindakan ini memang dilakukan olehmu, kamu tidak perlu mengambil langkah lanjutan apa pun.",
   ],
   ctaText: "Periksa Akun Saya",
-  ctaUrl: "https://getdompetku.my.id/keamanan",
+  ctaUrl: "https://www.getdompetku.my.id/keamanan",
   secondaryUrlNote: false,
   securityNotice:
     "PENTING: Jika kamu TIDAK merasa melakukan perubahan ini, segera amankan akun kamu dengan mengatur ulang kata sandi atau menghubungi bantuan Dompetku.",

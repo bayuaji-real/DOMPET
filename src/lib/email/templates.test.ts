@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   ALL_EMAIL_TEMPLATES,
   buildDompetkuEmailHtml,
+  CANONICAL_ORIGIN,
+  CANONICAL_LOGO_URL,
   signupConfirmationTemplate,
   resetPasswordTemplate,
   magicLinkTemplate,
@@ -24,7 +26,7 @@ describe("Dompetku Email Design System", () => {
     expect(ids).toContain("security-alert");
   });
 
-  it("applies the brand color scheme and design tokens to all templates", () => {
+  it("applies the brand color scheme and canonical design tokens to all templates", () => {
     for (const tmpl of ALL_EMAIL_TEMPLATES) {
       const html = buildDompetkuEmailHtml(tmpl);
 
@@ -39,10 +41,11 @@ describe("Dompetku Email Design System", () => {
       expect(html).toContain("#172B27");
       // Body text color #52625F
       expect(html).toContain("#52625F");
-      // Public HTTPS logo asset and alt
-      expect(html).toContain('src="https://getdompetku.my.id/logo.png"');
+      // Public HTTPS canonical logo asset and alt
+      expect(html).toContain(`src="${CANONICAL_LOGO_URL}"`);
       expect(html).toContain('alt="Dompetku"');
-      // Footer info
+      // Footer info & canonical origin
+      expect(html).toContain(CANONICAL_ORIGIN);
       expect(html).toContain("getdompetku.my.id");
       expect(html).toContain("Dompetku");
       // Outlook compatibility tags
@@ -50,10 +53,12 @@ describe("Dompetku Email Design System", () => {
       // No scripts or external fonts
       expect(html).not.toContain("<script");
       expect(html).not.toContain("fonts.googleapis.com");
+      // No Supabase default ConfirmationURL (ensures domain alignment with sending domain)
+      expect(html).not.toContain("{{ .ConfirmationURL }}");
     }
   });
 
-  it("renders Signup Confirmation email with exact required copy and Supabase tags", () => {
+  it("renders Signup Confirmation email with canonical TokenHash link and Outlook VML", () => {
     const html = buildDompetkuEmailHtml(signupConfirmationTemplate);
     expect(signupConfirmationTemplate.subject).toBe("Verifikasi Email Akun Dompetku Kamu");
     expect(signupConfirmationTemplate.preheader).toBe(
@@ -62,49 +67,65 @@ describe("Dompetku Email Design System", () => {
     expect(html).toContain("Selamat Datang di Dompetku!");
     expect(html).toContain("Satu langkah lagi untuk mulai mengelola keuanganmu");
     expect(html).toContain("Verifikasi Email Saya");
-    expect(html).toContain("{{ .ConfirmationURL }}");
+    expect(html).toContain(
+      "https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next=/auth/verified"
+    );
+    // Verifies Outlook VML button points to canonical first-party URL
+    expect(html).toContain(
+      '<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next=/auth/verified"'
+    );
     expect(html).toContain("Jika kamu tidak merasa mendaftar akun Dompetku");
     expect(html).toContain("Tim Dompetku");
   });
 
-  it("renders Reset Password email with required copy and tags", () => {
+  it("renders Reset Password email with canonical TokenHash link and type=recovery", () => {
     const html = buildDompetkuEmailHtml(resetPasswordTemplate);
     expect(resetPasswordTemplate.subject).toBe("Atur Ulang Kata Sandi Akun Dompetku");
     expect(html).toContain("Atur Ulang Kata Sandi");
-    expect(html).toContain("{{ .ConfirmationURL }}");
+    expect(html).toContain(
+      "https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/keamanan?notice=reset_password"
+    );
     expect(html).toContain("Jika kamu tidak meminta pengaturan ulang kata sandi");
   });
 
-  it("renders Magic Link email with required copy and tags", () => {
+  it("renders Magic Link email with canonical TokenHash link and type=magiclink", () => {
     const html = buildDompetkuEmailHtml(magicLinkTemplate);
     expect(html).toContain("Masuk Cepat ke Dompetku");
-    expect(html).toContain("{{ .ConfirmationURL }}");
-    expect(html).toContain("Tautan Masuk Instan");
+    expect(html).toContain(
+      "https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=magiclink&next=/dompet"
+    );
+    expect(html).toContain("Tautan ini hanya berlaku untuk satu kali pemakaian");
   });
 
-  it("renders Change Email template with {{ .NewEmail }} and {{ .ConfirmationURL }}", () => {
+  it("renders Change Email template with {{ .NewEmail }} and type=email_change", () => {
     const html = buildDompetkuEmailHtml(changeEmailTemplate);
     expect(html).toContain("{{ .NewEmail }}");
-    expect(html).toContain("{{ .ConfirmationURL }}");
+    expect(html).toContain(
+      "https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=email_change&next=/keamanan?notice=email_changed"
+    );
     expect(html).toContain("Konfirmasi Email Baru");
   });
 
-  it("renders Reauthentication email with 6-digit {{ .Token }} display block", () => {
+  it("renders Reauthentication email with 6-digit {{ .Token }} display block and canonical branding", () => {
     const html = buildDompetkuEmailHtml(reauthenticationTemplate);
     expect(html).toContain("{{ .Token }}");
     expect(html).toContain("Kode Verifikasi");
     expect(html).toContain("letter-spacing: 6px");
+    expect(html).toContain(CANONICAL_ORIGIN);
+    expect(html).not.toContain("token_hash");
   });
 
-  it("renders User Invitation email with valid invitation CTA", () => {
+  it("renders User Invitation email with canonical TokenHash link and type=invite", () => {
     const html = buildDompetkuEmailHtml(inviteUserTemplate);
     expect(html).toContain("Terima Undangan & Mulai");
-    expect(html).toContain("{{ .ConfirmationURL }}");
+    expect(html).toContain(
+      "https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/auth/verified"
+    );
   });
 
-  it("renders Security Notification with security check CTA", () => {
+  it("renders Security Notification with security check CTA to canonical /keamanan", () => {
     const html = buildDompetkuEmailHtml(securityAlertTemplate);
     expect(html).toContain("{{ .Email }}");
-    expect(html).toContain("https://getdompetku.my.id/keamanan");
+    expect(html).toContain("https://www.getdompetku.my.id/keamanan");
   });
 });

@@ -24,8 +24,9 @@ Sistem email autentikasi bawaan Supabase kini telah digantikan dengan identitas 
 | Parameter | Konfigurasi Target | Status Saat Ini | Tindakan Diperlukan |
 | :--- | :--- | :--- | :--- |
 | **Sender Name** | `Dompetku` | Default Supabase | Masukkan di Supabase SMTP Settings |
-| **Sender Email** | `noreply@getdompetku.my.id` | Default Supabase | Masukkan di Supabase SMTP Settings |
+| **Sender Email** | `halo@getdompetku.my.id` | Default Supabase | Masukkan di Supabase SMTP Settings (Mengatasi Resend "Don't use no-reply") |
 | **Domain** | `getdompetku.my.id` | NS aktif di Sitequ | Tambahkan TXT SPF, DKIM, DMARC |
+| **Canonical Link Origin** | `https://www.getdompetku.my.id` | First-party routes | Mengatasi Resend "Ensure link URLs match sending domain" |
 | **Email Provider** | Resend via Custom SMTP | Belum dikonfigurasi | Buat Domain & API Key di Resend |
 | **Link Tracking** | Disabled | N/A | Nonaktifkan Click/Open Tracking di Resend |
 
@@ -60,7 +61,7 @@ Buka panel kontrol DNS domain `getdompetku.my.id` di Sitequ dan tambahkan catata
 ### C. Konfigurasi Supabase Custom SMTP
 1. Buka [Supabase Dashboard](https://supabase.com/dashboard) -> **Project Settings** -> **Authentication**.
 2. Aktifkan **Enable Custom SMTP**:
-   - **Sender email:** `noreply@getdompetku.my.id`
+   - **Sender email:** `halo@getdompetku.my.id`
    - **Sender name:** `Dompetku`
    - **Host:** `smtp.resend.com`
    - **Port:** `465` (SSL) atau `587` (TLS)
