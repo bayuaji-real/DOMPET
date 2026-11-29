@@ -4,6 +4,15 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  async redirects() {
+    return [
+      {
+        source: "/login/landing",
+        destination: "/landing",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

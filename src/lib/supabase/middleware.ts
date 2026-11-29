@@ -89,6 +89,20 @@ export async function updateSession(request: NextRequest) {
     supabaseResponse.cookies.set("dompet_dev_mode", "true", { path: "/", maxAge: 86400 });
   }
 
+  // Tangani jika ada yang membuka /login/landing (mencegah 404 jika ada salah ketik/tautan)
+  if (pathname === "/login/landing" || pathname.startsWith("/login/landing")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/landing";
+    return NextResponse.redirect(url);
+  }
+
+  // Jika pengunjung belum login dan membuka root domain (/) -> arahkan otomatis ke landing page
+  if (!user && pathname === "/" && !hasDevBypass) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/landing";
+    return NextResponse.redirect(url);
+  }
+
   // Jika user belum login dan mencoba membuka halaman selain /login atau /landing -> redirect ke /login
   if (!user && !isAuthPath && !isLandingPath && !hasDevBypass) {
     const url = request.nextUrl.clone();
