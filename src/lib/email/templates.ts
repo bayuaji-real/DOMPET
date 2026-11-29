@@ -12,6 +12,7 @@
  * - First-party verification routes: /auth/confirm?token_hash={{ .TokenHash }}&type=...
  * - Kompatibel dengan Gmail, Outlook (VML fallback), Apple Mail
  * - 100% inline CSS & table-based layout tanpa JS / font eksternal
+ * - Opsi imageFree: Menghilangkan seluruh elemen <img>/eksternal untuk memaksimalkan deliverability Gmail
  */
 
 export const CANONICAL_ORIGIN = "https://www.getdompetku.my.id";
@@ -30,6 +31,7 @@ export interface EmailTemplateConfig {
   secondaryUrlNote?: boolean;
   securityNotice: string;
   closing?: string;
+  imageFree?: boolean; // When true: eliminates all <img> and uses premium typography wordmark
 }
 
 export function buildDompetkuEmailHtml(config: EmailTemplateConfig): string {
@@ -83,6 +85,43 @@ export function buildDompetkuEmailHtml(config: EmailTemplateConfig): string {
                 ${p}
               </p>`).join("");
 
+  const headerHtml = config.imageFree ? `
+          <!-- Header Brand (Image-Free Premium Typography Wordmark) -->
+          <tr>
+            <td align="left" class="header-padding" style="padding: 32px 36px 20px 36px; border-bottom: 1px solid #F0F4F5;">
+              <table border="0" cellpadding="0" cellspacing="0" width="100%" role="presentation">
+                <tr>
+                  <td align="left" valign="middle">
+                    <a href="${CANONICAL_ORIGIN}" target="_blank" style="text-decoration: none; display: inline-block;">
+                      <span style="font-size: 26px; font-weight: 900; color: #008A78; letter-spacing: -0.6px; display: block; line-height: 30px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">Dompetku.</span>
+                      <span style="font-size: 11px; font-weight: 600; color: #52625F; letter-spacing: 0.3px; display: block; line-height: 15px; margin-top: 2px;">Keuangan Pribadi &amp; AI</span>
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>` : `
+          <!-- Header Brand -->
+          <tr>
+            <td align="left" class="header-padding" style="padding: 32px 36px 20px 36px; border-bottom: 1px solid #F0F4F5;">
+              <table border="0" cellpadding="0" cellspacing="0" width="100%" role="presentation">
+                <tr>
+                  <td align="left" valign="middle" style="width: 44px;">
+                    <a href="${CANONICAL_ORIGIN}" target="_blank" style="text-decoration: none; display: inline-block;">
+                      <img src="${CANONICAL_LOGO_URL}" alt="Dompetku" width="40" height="40" style="display: block; border: 0; outline: none; text-decoration: none; border-radius: 10px; width: 40px; height: 40px;" />
+                    </a>
+                  </td>
+                  <td align="left" valign="middle" style="padding-left: 12px;">
+                    <a href="${CANONICAL_ORIGIN}" target="_blank" style="text-decoration: none;">
+                      <span style="font-size: 18px; font-weight: 800; color: #172B27; letter-spacing: -0.3px; display: block; line-height: 22px;">Dompetku</span>
+                      <span style="font-size: 11px; font-weight: 500; color: #008A78; letter-spacing: 0.2px; display: block; line-height: 14px;">Keuangan Pribadi &amp; AI</span>
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>`;
+
   return `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml" lang="id">
 <head>
@@ -121,26 +160,7 @@ export function buildDompetkuEmailHtml(config: EmailTemplateConfig): string {
         <![endif]-->
         <table border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" role="presentation" style="max-width: 560px; background-color: #FFFFFF; border-radius: 16px; border: 1px solid #E2E8F0; overflow: hidden; box-shadow: 0 4px 16px rgba(23, 43, 39, 0.04);">
 
-          <!-- Header Brand -->
-          <tr>
-            <td align="left" class="header-padding" style="padding: 32px 36px 20px 36px; border-bottom: 1px solid #F0F4F5;">
-              <table border="0" cellpadding="0" cellspacing="0" width="100%" role="presentation">
-                <tr>
-                  <td align="left" valign="middle" style="width: 44px;">
-                    <a href="${CANONICAL_ORIGIN}" target="_blank" style="text-decoration: none; display: inline-block;">
-                      <img src="${CANONICAL_LOGO_URL}" alt="Dompetku" width="40" height="40" style="display: block; border: 0; outline: none; text-decoration: none; border-radius: 10px; width: 40px; height: 40px;" />
-                    </a>
-                  </td>
-                  <td align="left" valign="middle" style="padding-left: 12px;">
-                    <a href="${CANONICAL_ORIGIN}" target="_blank" style="text-decoration: none;">
-                      <span style="font-size: 18px; font-weight: 800; color: #172B27; letter-spacing: -0.3px; display: block; line-height: 22px;">Dompetku</span>
-                      <span style="font-size: 11px; font-weight: 500; color: #008A78; letter-spacing: 0.2px; display: block; line-height: 14px;">Keuangan Pribadi &amp; AI</span>
-                    </a>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+          ${headerHtml}
 
           <!-- Main Content -->
           <tr>
@@ -205,6 +225,7 @@ export function buildDompetkuEmailHtml(config: EmailTemplateConfig): string {
 
 /**
  * 1. Signup Confirmation Email
+ * Image-free version for maximum Gmail deliverability and elimination of suspicious warning
  * First-party verification URL: https://www.getdompetku.my.id/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next=/auth/verified
  */
 export const signupConfirmationTemplate: EmailTemplateConfig = {
@@ -223,6 +244,7 @@ export const signupConfirmationTemplate: EmailTemplateConfig = {
   securityNotice:
     "Jika kamu tidak merasa mendaftar akun Dompetku, abaikan email ini. Jangan bagikan tautan verifikasi kepada siapa pun.",
   closing: "Salam hangat,",
+  imageFree: true,
 };
 
 /**

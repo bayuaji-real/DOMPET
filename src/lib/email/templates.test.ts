@@ -41,9 +41,7 @@ describe("Dompetku Email Design System", () => {
       expect(html).toContain("#172B27");
       // Body text color #52625F
       expect(html).toContain("#52625F");
-      // Public HTTPS canonical logo asset and alt
-      expect(html).toContain(`src="${CANONICAL_LOGO_URL}"`);
-      expect(html).toContain('alt="Dompetku"');
+
       // Footer info & canonical origin
       expect(html).toContain(CANONICAL_ORIGIN);
       expect(html).toContain("getdompetku.my.id");
@@ -55,10 +53,22 @@ describe("Dompetku Email Design System", () => {
       expect(html).not.toContain("fonts.googleapis.com");
       // No Supabase default ConfirmationURL (ensures domain alignment with sending domain)
       expect(html).not.toContain("{{ .ConfirmationURL }}");
+
+      if (tmpl.imageFree) {
+        // Image-free deliverability mode: absolutely no <img>, svg, or base64
+        expect(html).not.toContain("<img");
+        expect(html).not.toContain("<svg");
+        expect(html).not.toContain("data:image");
+        // Premium typography wordmark "Dompetku."
+        expect(html).toContain("Dompetku.");
+      } else {
+        expect(html).toContain(`src="${CANONICAL_LOGO_URL}"`);
+        expect(html).toContain('alt="Dompetku"');
+      }
     }
   });
 
-  it("renders Signup Confirmation email with canonical TokenHash link and Outlook VML", () => {
+  it("renders Signup Confirmation email in image-free mode with canonical TokenHash link and Outlook VML", () => {
     const html = buildDompetkuEmailHtml(signupConfirmationTemplate);
     expect(signupConfirmationTemplate.subject).toBe("Verifikasi Email Akun Dompetku Kamu");
     expect(signupConfirmationTemplate.preheader).toBe(
@@ -76,6 +86,13 @@ describe("Dompetku Email Design System", () => {
     );
     expect(html).toContain("Jika kamu tidak merasa mendaftar akun Dompetku");
     expect(html).toContain("Tim Dompetku");
+
+    // Strictly image-free assertions
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<svg");
+    expect(html).not.toContain("base64");
+    expect(html).toContain("Dompetku.");
+    expect(html).toContain("#008A78");
   });
 
   it("renders Reset Password email with canonical TokenHash link and type=recovery", () => {
