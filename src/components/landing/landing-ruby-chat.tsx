@@ -99,13 +99,17 @@ export function LandingRubyChat() {
   };
 
   return (
-    <section className="py-16 sm:py-24 border-b border-border/80 bg-background">
+    <section id="ruby-ai" className="py-14 sm:py-24 border-b-2 border-teal-500/25 bg-gradient-to-b from-teal-950/[0.04] via-emerald-950/[0.03] to-muted/20 dark:from-teal-950/25 dark:via-emerald-950/15 dark:to-zinc-950/40 relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Left Column: Ruby Persona & Value */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 text-xs font-bold border border-teal-500/25">
-              <Sparkles className="size-3.5" />
+          <div className="lg:col-span-5 space-y-4 sm:space-y-5">
+            <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 text-xs font-bold border border-teal-500/25 shadow-2xs">
+              <span className="font-mono text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-teal-600 text-white shadow-2xs">
+                PAGE 04
+              </span>
+              <span className="text-muted-foreground/60">•</span>
+              <Sparkles className="size-3.5 shrink-0" />
               <span>Kenalkan: Ruby</span>
             </div>
 
@@ -122,7 +126,7 @@ export function LandingRubyChat() {
             </p>
 
             {/* Quick interactive prompt pills */}
-            <div className="space-y-2 pt-2">
+            <div className="space-y-2 pt-1 sm:pt-2">
               <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Coba Ketuk Pertanyaan di Bawah:
               </p>
@@ -133,9 +137,9 @@ export function LandingRubyChat() {
                     type="button"
                     onClick={() => handleSelectScenario(s.id)}
                     className={cn(
-                      "flex items-center justify-between p-3 rounded-2xl border text-left text-xs font-bold transition-all active:scale-98",
+                      "flex items-center justify-between p-3 rounded-2xl border text-left text-xs font-bold transition-all active:scale-98 min-h-[44px]",
                       activeScenarioId === s.id
-                        ? "border-teal-500 bg-teal-500/10 text-teal-700 dark:text-teal-300 shadow-xs"
+                        ? "border-teal-500 bg-teal-500/15 text-teal-700 dark:text-teal-300 shadow-xs"
                         : "border-border/80 bg-card text-foreground hover:bg-muted/50"
                     )}
                   >
@@ -149,7 +153,7 @@ export function LandingRubyChat() {
               </div>
             </div>
 
-            <p className="text-xs text-muted-foreground italic">
+            <p className="text-[11px] sm:text-xs text-muted-foreground italic">
               🔒 Tenang, percakapan dengan Ruby sepenuhnya terisolasi dan tidak digunakan untuk
               melatih model publik.
             </p>
@@ -157,7 +161,7 @@ export function LandingRubyChat() {
 
           {/* Right Column: Simulated Chat Box */}
           <div className="lg:col-span-7">
-            <div className="rounded-3xl border border-border/80 bg-card shadow-xl overflow-hidden flex flex-col h-[520px]">
+            <div className="rounded-3xl border border-border/80 bg-card shadow-xl overflow-hidden flex flex-col h-[480px] sm:h-[520px]">
               {/* Chat Header */}
               <div className="px-5 py-3.5 bg-muted/40 border-b border-border/60 flex items-center justify-between">
                 <div className="flex items-center gap-3">

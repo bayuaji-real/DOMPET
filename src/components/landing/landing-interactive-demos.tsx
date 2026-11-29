@@ -38,6 +38,21 @@ export function LandingInteractiveDemos() {
   // State Demo Gajian
   const [gaji, setGaji] = React.useState(8500000);
 
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      if (window.location.hash === "#mode-gajian") {
+        setActiveTab("gajian");
+      }
+      const handleHash = () => {
+        if (window.location.hash === "#mode-gajian") {
+          setActiveTab("gajian");
+        }
+      };
+      window.addEventListener("hashchange", handleHash);
+      return () => window.removeEventListener("hashchange", handleHash);
+    }
+  }, []);
+
   const handleScanReceipt = () => {
     setScanningReceipt(true);
     setReceiptScanned(false);
@@ -120,69 +135,74 @@ export function LandingInteractiveDemos() {
   const safeGuiltFreeMoney = gaji - livingCost - emergencyAndGoals - recurringBills;
 
   return (
-    <section id="demo-ai" className="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      {/* Header Section */}
-      <div className="text-center max-w-3xl mx-auto space-y-3 mb-10 sm:mb-14">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 text-xs font-bold border border-teal-500/25">
-          <Sparkles className="size-3.5" />
-          <span>Demo Interaktif Tanpa Instalasi</span>
-        </div>
-        <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-          Coba Langsung Kehebatan AI Dompetku
-        </h2>
-        <p className="text-sm sm:text-base text-muted-foreground">
-          lihat bagaimana AI mempermudah pekerjaanmu tanpa kamu ribet nulis apapun
-        </p>
+    <section id="demo-ai" className="py-14 sm:py-24 border-b-2 border-border/80 bg-background relative">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header Section with PAGE 03 Indicator */}
+        <div className="text-center max-w-3xl mx-auto space-y-3 mb-8 sm:mb-14">
+          <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 text-xs font-bold border border-teal-500/25 shadow-2xs">
+            <span className="font-mono text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-teal-600 text-white shadow-2xs">
+              PAGE 03
+            </span>
+            <span className="text-muted-foreground/60">•</span>
+            <Sparkles className="size-3.5 shrink-0" />
+            <span>Demo Interaktif Tanpa Instalasi</span>
+          </div>
+          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-tight">
+            Coba Langsung Kehebatan AI Dompetku
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            lihat bagaimana AI mempermudah pekerjaanmu tanpa kamu ribet nulis apapun
+          </p>
 
-        {/* Tab Switcher */}
-        <div className="pt-4 flex items-center justify-center">
-          <div className="inline-flex p-1.5 rounded-2xl bg-muted/80 border border-border/80 gap-1">
-            <button
-              type="button"
-              onClick={() => setActiveTab("struk")}
-              className={cn(
-                "flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all",
-                activeTab === "struk"
-                  ? "bg-card text-teal-700 dark:text-teal-300 shadow-xs border border-border/60"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Camera className="size-4" />
-              <span>1. Scan Struk AI</span>
-            </button>
+          {/* Tab Switcher - Mobile-First Grid Layout */}
+          <div className="pt-4 flex items-center justify-center">
+            <div className="grid grid-cols-3 p-1 sm:p-1.5 rounded-2xl bg-muted/80 border border-border/80 gap-1 w-full max-w-lg shadow-xs">
+              <button
+                type="button"
+                onClick={() => setActiveTab("struk")}
+                className={cn(
+                  "flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition-all text-center",
+                  activeTab === "struk"
+                    ? "bg-card text-teal-700 dark:text-teal-300 shadow-xs border border-border/60"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Camera className="size-3.5 sm:size-4 shrink-0" />
+                <span className="leading-tight">1. Scan Struk AI</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab("suara")}
-              className={cn(
-                "flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all",
-                activeTab === "suara"
-                  ? "bg-card text-teal-700 dark:text-teal-300 shadow-xs border border-border/60"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Mic className="size-4" />
-              <span>2. Voice Note AI</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("suara")}
+                className={cn(
+                  "flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition-all text-center",
+                  activeTab === "suara"
+                    ? "bg-card text-teal-700 dark:text-teal-300 shadow-xs border border-border/60"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Mic className="size-3.5 sm:size-4 shrink-0" />
+                <span className="leading-tight">2. Voice Note AI</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab("gajian")}
-              className={cn(
-                "flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all",
-                activeTab === "gajian"
-                  ? "bg-card text-teal-700 dark:text-teal-300 shadow-xs border border-border/60"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Sliders className="size-4" />
-              <span>3. Mode Gajian</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("gajian")}
+                className={cn(
+                  "flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition-all text-center",
+                  activeTab === "gajian"
+                    ? "bg-card text-teal-700 dark:text-teal-300 shadow-xs border border-border/60"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Sliders className="size-3.5 sm:size-4 shrink-0" />
+                <span className="leading-tight">3. Mode Gajian</span>
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Main Interactive Container */}
+        {/* Main Interactive Container */}
       <div className="rounded-3xl border border-border/80 bg-card p-5 sm:p-8 shadow-lg shadow-teal-900/5">
         {/* TAB 1: SCAN STRUK AI */}
         {activeTab === "struk" && (
@@ -580,6 +600,7 @@ export function LandingInteractiveDemos() {
             </div>
           </div>
         )}
+      </div>
       </div>
     </section>
   );

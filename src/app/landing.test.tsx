@@ -143,4 +143,22 @@ describe("Landing Page Components & User Flow", () => {
     expect(screen.getAllByText(/Buka Dashboard/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Buka Dompetku Sekarang/i)).toBeDefined();
   });
+
+  it("renders header CTAs for 'Daftar Gratis' and 'Coba Pro Gratis' and section page markers 01-08", () => {
+    render(<LandingClient isLoggedIn={false} />);
+
+    // Header CTAs
+    expect(screen.getAllByText(/Daftar Gratis/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Coba Pro Gratis/i).length).toBeGreaterThan(0);
+
+    // Section Page Markers
+    expect(screen.getByText("PAGE 01")).toBeDefined();
+    expect(screen.getByText("PAGE 02")).toBeDefined();
+    expect(screen.getByText("PAGE 03")).toBeDefined();
+    expect(screen.getByText("PAGE 04")).toBeDefined();
+    expect(screen.getByText("PAGE 05")).toBeDefined();
+    expect(screen.getByText("PAGE 06")).toBeDefined();
+    expect(screen.getByText("PAGE 07")).toBeDefined();
+    expect(screen.getByText("PAGE 08")).toBeDefined();
+  });
 });

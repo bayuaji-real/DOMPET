@@ -113,19 +113,28 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
   ];
 
   return (
-    <section id="paket" className="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      {/* Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-3 mb-12 sm:mb-16">
-        <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-          Investasi Terkecil untuk Ketenangan Finansial Jangka Panjang
-        </h2>
-        <p className="text-sm sm:text-base text-muted-foreground">
-          Coba semua fitur Pro gratis 7 hari. Bayar mudah dengan QRIS dari bank atau e-wallet mana saja.
-        </p>
-      </div>
+    <section id="paket" className="py-14 sm:py-24 border-b-2 border-border/80 bg-gradient-to-b from-background via-teal-950/[0.03] to-muted/40 dark:from-background dark:via-teal-950/20 dark:to-zinc-900/40 relative">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header with PAGE 06 Indicator */}
+        <div className="text-center max-w-3xl mx-auto space-y-3 mb-10 sm:mb-16">
+          <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-bold border border-emerald-500/25 shadow-2xs">
+            <span className="font-mono text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-600 text-white shadow-2xs">
+              PAGE 06
+            </span>
+            <span className="text-muted-foreground/60">•</span>
+            <Sparkles className="size-3.5 shrink-0" />
+            <span>Pilihan Paket & Investasi</span>
+          </div>
+          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-tight">
+            Investasi Terkecil untuk Ketenangan Finansial Jangka Panjang
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            Coba semua fitur Pro gratis 7 hari. Bayar mudah dengan QRIS dari bank atau e-wallet mana saja.
+          </p>
+        </div>
 
-      {/* 4 Blocks Grid (From Basic leftmost to 12 Bulan rightmost) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 items-stretch">
+        {/* 4 Blocks Grid (From Basic leftmost to 12 Bulan rightmost) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6 items-stretch">
         {plans.map((p) => {
           const isSelected = selectedPlan === p.id;
           const is12 = p.id === "12";
@@ -271,6 +280,7 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
           <p className="font-bold text-foreground">Tanpa Potongan Langganan Otomatis Liar</p>
           <p>Kamu memegang kendali penuh kapan ingin memperpanjang.</p>
         </div>
+      </div>
       </div>
     </section>
   );

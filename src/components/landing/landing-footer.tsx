@@ -26,8 +26,12 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
           />
 
           <div className="relative z-10 max-w-3xl mx-auto text-center space-y-6">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-emerald-200 text-xs font-bold border border-white/15">
-              <Sparkles className="size-3.5" />
+            <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-emerald-200 text-xs font-bold border border-white/20 shadow-2xs">
+              <span className="font-mono text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-white text-teal-950 shadow-2xs">
+                PAGE 08
+              </span>
+              <span className="opacity-60">•</span>
+              <Sparkles className="size-3.5 shrink-0" />
               <span>Ketenangan Finansial Dimulai dari Langkah Kecil</span>
             </div>
 

@@ -50,15 +50,19 @@ export function LandingFaq() {
   };
 
   return (
-    <section id="faq" className="py-16 sm:py-24 border-t border-border/80 bg-muted/20">
+    <section id="faq" className="py-14 sm:py-24 border-b-2 border-border/80 bg-muted/25 dark:bg-zinc-900/35 relative">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center space-y-3 mb-10 sm:mb-14">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 text-xs font-bold border border-teal-500/25">
-            <HelpCircle className="size-3.5" />
+        {/* Header with PAGE 07 Indicator */}
+        <div className="text-center space-y-3 mb-8 sm:mb-14">
+          <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 text-xs font-bold border border-teal-500/25 shadow-2xs">
+            <span className="font-mono text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-teal-600 text-white shadow-2xs">
+              PAGE 07
+            </span>
+            <span className="text-muted-foreground/60">•</span>
+            <HelpCircle className="size-3.5 shrink-0" />
             <span>Tanya Jawab Seputar Dompetku</span>
           </div>
-          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-tight">
             Pertanyaan yang Sering Diajukan
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground">

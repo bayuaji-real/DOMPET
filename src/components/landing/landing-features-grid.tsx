@@ -119,37 +119,42 @@ export function LandingFeaturesGrid() {
   }, [isPaused, features.length]);
 
   return (
-    <section id="fitur" className="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      {/* Section Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-3 mb-12 sm:mb-16">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 text-xs font-bold border border-teal-500/25">
-          <Sparkles className="size-3.5" />
-          <span>Fitur Lengkap Dirancang untuk Indonesia</span>
+    <section id="fitur" className="py-14 sm:py-24 border-b-2 border-border/80 bg-slate-50/70 dark:bg-zinc-900/40 relative">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Section Header with PAGE 05 Indicator */}
+        <div className="text-center max-w-3xl mx-auto space-y-3 mb-10 sm:mb-16">
+          <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 text-xs font-bold border border-teal-500/25 shadow-2xs">
+            <span className="font-mono text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-teal-600 text-white shadow-2xs">
+              PAGE 05
+            </span>
+            <span className="text-muted-foreground/60">•</span>
+            <Sparkles className="size-3.5 shrink-0" />
+            <span>Fitur Lengkap Dirancang untuk Indonesia</span>
+          </div>
+          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-tight">
+            Semua yang Kamu Butuhkan untuk Mencapai Financial Freedom
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            Dibangun khusus dengan memperhatikan kebiasaan masyarakat Indonesia mulai dari kebiasaan
+            jajan pinggir jalan, siklus gajian bulanan, hingga urusan split bill makan bareng.
+          </p>
         </div>
-        <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-          Semua yang Kamu Butuhkan untuk Mencapai Financial Freedom
-        </h2>
-        <p className="text-sm sm:text-base text-muted-foreground">
-          Dibangun khusus dengan memperhatikan kebiasaan masyarakat Indonesia mulai dari kebiasaan
-          jajan pinggir jalan, siklus gajian bulanan, hingga urusan split bill makan bareng.
-        </p>
-      </div>
 
-      {/* Main Two-Column Showcase: Left = Phone Mockup aligned from #1 to #8 */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-        {/* LEFT COLUMN: Real Phone Mockup Matching Height with Right List (aligned top to bottom) */}
-        <div
-          className="lg:col-span-5 flex flex-col justify-center items-center"
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-        >
-          {/* Smartphone Chassis with true full phone aspect ratio (390:844) */}
-          <div className="relative w-full max-w-[340px] sm:max-w-[370px] aspect-[390/844] rounded-[2.8rem] p-2 sm:p-2.5 bg-neutral-950 border-[3.5px] border-neutral-700/80 shadow-2xl shadow-teal-950/40 flex flex-col overflow-hidden">
-            {/* Top Speaker in Bezel (Doesn't block any screen content) */}
-            <div className="w-14 h-1 rounded-full bg-neutral-800 mx-auto mb-1 shrink-0" />
+        {/* Main Two-Column Showcase: Left = Phone Mockup aligned from #1 to #8 */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+          {/* LEFT COLUMN: Real Phone Mockup Matching Height with Right List (aligned top to bottom) */}
+          <div
+            className="lg:col-span-5 flex flex-col justify-center items-center"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+          >
+            {/* Smartphone Chassis with true full phone aspect ratio (390:844) */}
+            <div className="relative w-full max-w-[280px] sm:max-w-[370px] aspect-[390/780] sm:aspect-[390/844] rounded-[2.8rem] p-2 sm:p-2.5 bg-neutral-950 border-[3.5px] border-neutral-700/80 shadow-2xl shadow-teal-950/40 flex flex-col overflow-hidden">
+              {/* Top Speaker in Bezel (Doesn't block any screen content) */}
+              <div className="w-14 h-1 rounded-full bg-neutral-800 mx-auto mb-1 shrink-0" />
 
-            {/* Inner Phone Screen: 100% Full Screen displaying edge-to-edge UI */}
-            <div className="relative flex-1 w-full rounded-[2.2rem] overflow-hidden bg-background">
+              {/* Inner Phone Screen: 100% Full Screen displaying edge-to-edge UI */}
+              <div className="relative flex-1 w-full rounded-[2.2rem] overflow-hidden bg-background">
               {features.map((f, idx) => (
                 <div
                   key={f.id}
@@ -320,6 +325,7 @@ export function LandingFeaturesGrid() {
             );
           })}
         </div>
+      </div>
       </div>
     </section>
   );
