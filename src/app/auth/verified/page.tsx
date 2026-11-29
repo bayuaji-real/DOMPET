@@ -16,6 +16,7 @@ import {
   LogIn,
   Sparkles,
   ShieldCheck,
+  ShieldAlert,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { FullscreenToggle } from "@/components/fullscreen-toggle";
@@ -207,20 +208,39 @@ function VerifiedContent() {
               </div>
             </div>
           ) : (
-            /* ================= STATE 2: TAUTAN KEDALUWARSA / TIDAK VALID ================= */
+            /* ================= STATE 2: ERROR VERIFIKASI (FORBIDDEN / EXPIRED / INVALID) ================= */
             <div className="space-y-4">
               <div className="flex flex-col items-center text-center space-y-2">
                 <div className="h-14 w-14 rounded-2xl bg-destructive/10 border border-destructive/20 flex items-center justify-center text-destructive shadow-inner">
-                  <AlertCircle className="h-7 w-7" />
+                  {errorParam === "forbidden" ? (
+                    <ShieldAlert className="h-7 w-7" />
+                  ) : (
+                    <AlertCircle className="h-7 w-7" />
+                  )}
                 </div>
                 <h2 className="text-lg font-bold text-foreground tracking-tight">
-                  Tautan Verifikasi Tidak Berlaku
+                  {errorParam === "forbidden"
+                    ? "Akses Verifikasi Ditolak"
+                    : errorParam === "missing_token"
+                    ? "Token Verifikasi Tidak Ditemukan"
+                    : "Tautan Verifikasi Tidak Berlaku"}
                 </h2>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   {errorMessage ||
-                    "Tautan verifikasi ini sudah kedaluwarsa, salah, atau pernah digunakan sebelumnya."}
+                    (errorParam === "forbidden"
+                      ? "Permintaan verifikasi tidak dapat diproses demi keamanan (terindikasi permintaan lintas domain atau sesi keamanan kedaluwarsa). Silakan buka kembali tautan dari email kamu."
+                      : "Tautan verifikasi ini sudah kedaluwarsa, salah, atau pernah digunakan sebelumnya.")}
                 </p>
               </div>
+
+              {errorParam === "forbidden" && (
+                <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 dark:bg-amber-500/5 p-3 text-left text-xs text-amber-800 dark:text-amber-300 space-y-1">
+                  <span className="font-semibold block text-[11px]">Petunjuk Keamanan:</span>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    Buka kembali kotak masuk email kamu dan klik tautan konfirmasi secara langsung di peramban yang sama.
+                  </p>
+                </div>
+              )}
 
               {resendStatus && (
                 <div

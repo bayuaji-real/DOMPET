@@ -67,10 +67,14 @@ describe("Auth Confirm Route Handler — Hardened Security", () => {
       // Critical check: verifyOtp was NEVER called on GET (no bypass allowed)
       expect(mockVerifyOtp).not.toHaveBeenCalled();
 
-      // Anti-scanner & anti-leakage headers
-      expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+      // Anti-scanner & anti-leakage headers (strict-origin prevents Origin: null while stripping token_hash from Referer)
+      expect(res.headers.get("referrer-policy")).toBe("strict-origin");
       expect(res.headers.get("cache-control")).toContain("no-store");
       expect(res.headers.get("x-frame-options")).toBe("DENY");
+
+      // Verify browser-bound CSRF nonce cookie is issued
+      const setCookie = res.headers.get("set-cookie") || "";
+      expect(setCookie).toContain("dompet_confirm_csrf=");
 
       const bodyText = await res.text();
       // Form with POST action and hidden fields is rendered
@@ -79,7 +83,21 @@ describe("Auth Confirm Route Handler — Hardened Security", () => {
       expect(bodyText).toContain('name="token_hash" value="token-xyz-123"');
       expect(bodyText).toContain('name="type" value="signup"');
       expect(bodyText).toContain('name="next" value="/dompet"');
+      expect(bodyText).toContain('name="csrf_token"');
       expect(bodyText).toContain("Konfirmasi Email Saya");
+    });
+
+    it("redirects apex domain getdompetku.my.id to canonical www.getdompetku.my.id with 308", async () => {
+      const req = new NextRequest(
+        "https://getdompetku.my.id/auth/confirm?token_hash=token-apex-123&type=signup"
+      );
+      const res = await GET(req);
+
+      expect(res.status).toBe(308);
+      expect(res.headers.get("location")).toBe(
+        "https://www.getdompetku.my.id/auth/confirm?token_hash=token-apex-123&type=signup"
+      );
+      expect(mockVerifyOtp).not.toHaveBeenCalled();
     });
 
     it("rejects malformed token_hash format on GET with error redirect", async () => {
@@ -157,19 +175,63 @@ describe("Auth Confirm Route Handler — Hardened Security", () => {
       expect(res.headers.get("location")).toContain("error=forbidden");
     });
 
-    it("accepts legitimate same-origin POST requests", async () => {
-      mockVerifyOtp.mockResolvedValueOnce({ data: { user: { id: "u1" } }, error: null });
-
+    it("rejects Origin: 'null' strictly without false bypass", async () => {
       const formData = new FormData();
       formData.set("token_hash", "valid-token-hash");
       formData.set("type", "signup");
-      formData.set("next", "/dompet");
+
+      const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
+        method: "POST",
+        headers: {
+          origin: "null",
+        },
+        body: formData,
+      });
+
+      const res = await POST(req);
+      expect(mockVerifyOtp).not.toHaveBeenCalled();
+      expect(res.status).toBe(303);
+      expect(res.headers.get("location")).toContain("error=forbidden");
+    });
+
+    it("rejects mismatched CSRF nonce between cookie and body", async () => {
+      const formData = new FormData();
+      formData.set("token_hash", "valid-token-hash");
+      formData.set("type", "signup");
+      formData.set("csrf_token", "fake-token");
 
       const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
         method: "POST",
         headers: {
           origin: "https://www.getdompetku.my.id",
           "sec-fetch-site": "same-origin",
+          cookie: "dompet_confirm_csrf=real-token",
+        },
+        body: formData,
+      });
+
+      const res = await POST(req);
+      expect(mockVerifyOtp).not.toHaveBeenCalled();
+      expect(res.status).toBe(303);
+      expect(res.headers.get("location")).toContain("error=forbidden");
+    });
+
+    it("accepts legitimate same-origin POST requests with matching CSRF nonce", async () => {
+      mockVerifyOtp.mockResolvedValueOnce({ data: { user: { id: "u1" } }, error: null });
+
+      const csrfToken = "valid-csrf-token-123";
+      const formData = new FormData();
+      formData.set("token_hash", "valid-token-hash");
+      formData.set("type", "signup");
+      formData.set("next", "/dompet");
+      formData.set("csrf_token", csrfToken);
+
+      const req = new NextRequest("https://www.getdompetku.my.id/auth/confirm", {
+        method: "POST",
+        headers: {
+          origin: "https://www.getdompetku.my.id",
+          "sec-fetch-site": "same-origin",
+          cookie: `dompet_confirm_csrf=${csrfToken}`,
         },
         body: formData,
       });
