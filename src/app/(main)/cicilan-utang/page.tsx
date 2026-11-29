@@ -57,10 +57,10 @@ function Cell({ label, value, tone = "slate" }: { label: string; value: string; 
 const effTone = (pct: number): PillTone => (pct >= 30 ? "rose" : pct >= 15 ? "amber" : "neon");
 
 function Cicilan() {
-  const [price, setPrice] = React.useState(3_000_000);
-  const [months, setMonths] = React.useState("6");
-  const [flat, setFlat] = React.useState("12");
-  const [fee, setFee] = React.useState("2,5");
+  const [price, setPrice] = React.useState(0);
+  const [months, setMonths] = React.useState("");
+  const [flat, setFlat] = React.useState("");
+  const [fee, setFee] = React.useState("");
   const n = Math.min(Math.max(Number(months) || 0, 1), 120);
   const num = (t: string) => Number(t.replace(",", ".")) || 0;
   const f = compareFlat(price, num(flat), n), p = comparePaylater(price, num(fee), n);
@@ -83,14 +83,14 @@ function Cicilan() {
   return (
     <div className="space-y-3">
       <FormCard title="Simulasi cicilan" desc="Cek biaya cicilan atau paylater sebelum kamu ambil." icon="🧮">
-        <Field label="Harga barang"><MoneyInput value={price} onChange={setPrice} aria-label="Harga barang" suffix="Rp" /></Field>
+        <Field label="Harga barang"><MoneyInput value={price} onChange={setPrice} aria-label="Harga barang" placeholder="Contoh: 3.000.000" suffix="Rp" /></Field>
         <div className="grid grid-cols-3 gap-2">
-          <Field label="Tenor (bulan)"><Input className="h-10 rounded-xl" inputMode="numeric" aria-label="Tenor bulan" value={months} onChange={(e) => setMonths(e.target.value.replace(/\D/g, "").slice(0, 3))} /></Field>
-          <Field label="Bunga/thn (%)"><Input className="h-10 rounded-xl" inputMode="decimal" aria-label="Bunga flat per tahun" value={flat} onChange={(e) => setFlat(e.target.value.replace(/[^\d.,]/g, ""))} /></Field>
-          <Field label="Paylater/bln (%)"><Input className="h-10 rounded-xl" inputMode="decimal" aria-label="Biaya paylater per bulan" value={fee} onChange={(e) => setFee(e.target.value.replace(/[^\d.,]/g, ""))} /></Field>
+          <Field label="Tenor (bulan)"><Input className="h-10 rounded-xl" inputMode="numeric" aria-label="Tenor bulan" placeholder="Contoh: 6" value={months} onChange={(e) => setMonths(e.target.value.replace(/\D/g, "").slice(0, 3))} /></Field>
+          <Field label="Bunga/thn (%)"><Input className="h-10 rounded-xl" inputMode="decimal" aria-label="Bunga flat per tahun" placeholder="Contoh: 12" value={flat} onChange={(e) => setFlat(e.target.value.replace(/[^\d.,]/g, ""))} /></Field>
+          <Field label="Paylater/bln (%)"><Input className="h-10 rounded-xl" inputMode="decimal" aria-label="Biaya paylater per bulan" placeholder="Contoh: 2,5" value={fee} onChange={(e) => setFee(e.target.value.replace(/[^\d.,]/g, ""))} /></Field>
         </div>
       </FormCard>
-      {price <= 0 ? <EmptyState emoji="🧾">Isi harga barang dulu.</EmptyState> : (<>
+      {price <= 0 || !months.trim() ? <EmptyState emoji="🧾">Isi harga barang dan tenor dulu untuk melihat simulasi.</EmptyState> : (<>
         {row("🏷️", "sky", "Cicilan bunga flat", f, cheaper === "bunga flat")}
         {row("📱", "violet", "Paylater", p, cheaper === "paylater")}
         <Notice tone="sky" emoji="💡">Bandingannya, bunga menurun (anuitas) dengan angka yang sama: {formatRupiah(Math.round(a))} per bulan. Semua angka berupa simulasi.</Notice>

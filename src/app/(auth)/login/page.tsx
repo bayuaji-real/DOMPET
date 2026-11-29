@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import Image from "next/image";
 import { usePwaInstall } from "@/lib/pwa-install";
 import { PwaInstallModal } from "@/components/pwa-install-modal";
+import { CheckEmailCard } from "@/components/auth/check-email-card";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -36,6 +37,8 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [isRegisterMode, setIsRegisterMode] = React.useState(false);
+  const [isCheckEmailMode, setIsCheckEmailMode] = React.useState(false);
+  const [isForgotPasswordMode, setIsForgotPasswordMode] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
@@ -49,6 +52,27 @@ export default function LoginPage() {
         process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
     );
 
+  const handleResendVerification = async () => {
+    try {
+      const supabase = createClient();
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: {
+          emailRedirectTo: `${origin}/auth/confirm`,
+        },
+      });
+      if (error) {
+        return { ok: false, error: error.message };
+      }
+      return { ok: true };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Gagal mengirim ulang email.";
+      return { ok: false, error: msg };
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -61,8 +85,38 @@ export default function LoginPage() {
       return;
     }
 
-    if (!email || !password) {
-      setErrorMsg("Email dan kata sandi wajib diisi.");
+    if (!email) {
+      setErrorMsg("Email wajib diisi.");
+      return;
+    }
+
+    if (isForgotPasswordMode) {
+      setLoading(true);
+      try {
+        const supabase = createClient();
+        const origin = typeof window !== "undefined" ? window.location.origin : "";
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${origin}/auth/confirm?next=/keamanan`,
+        });
+
+        if (error) {
+          setErrorMsg(error.message);
+        } else {
+          setSuccessMsg(
+            "Tautan atur ulang kata sandi berhasil dikirim! Silakan periksa kotak masuk atau spam email kamu."
+          );
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Terjadi kesalahan sistem";
+        setErrorMsg(msg);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    if (!password) {
+      setErrorMsg("Kata sandi wajib diisi.");
       return;
     }
 
@@ -81,11 +135,15 @@ export default function LoginPage() {
 
     try {
       const supabase = createClient();
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
 
       if (isRegisterMode) {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
+          options: {
+            emailRedirectTo: `${origin}/auth/confirm`,
+          },
         });
 
         if (error) {
@@ -95,9 +153,8 @@ export default function LoginPage() {
           router.push("/");
           router.refresh();
         } else {
-          setSuccessMsg(
-            "Pendaftaran berhasil dikirim! Silakan periksa email kamu untuk konfirmasi akun jika diaktifkan."
-          );
+          // Buka layar "Cek Email Kamu!" terdedikasi
+          setIsCheckEmailMode(true);
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -168,7 +225,104 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Card Glassmorphism */}
+        {/* Card Form / Cek Email */}
+        {isCheckEmailMode ? (
+          <CheckEmailCard
+            email={email}
+            onBackToLogin={() => {
+              setIsCheckEmailMode(false);
+              setIsRegisterMode(false);
+              setIsForgotPasswordMode(false);
+              setErrorMsg(null);
+              setSuccessMsg(null);
+            }}
+            onChangeEmail={() => {
+              setIsCheckEmailMode(false);
+              setIsRegisterMode(true);
+              setIsForgotPasswordMode(false);
+              setErrorMsg(null);
+              setSuccessMsg(null);
+            }}
+            onResend={handleResendVerification}
+            initialCooldown={60}
+          />
+        ) : isForgotPasswordMode ? (
+          <div className="rounded-3xl border border-white/20 dark:border-white/10 bg-card/85 dark:bg-card/70 backdrop-blur-2xl shadow-2xl shadow-teal-950/20 p-5 sm:p-6 space-y-4 transition-all animate-in fade-in duration-200">
+            <div className="space-y-1">
+              <h2 className="text-base font-bold text-foreground">
+                Atur Ulang Kata Sandi
+              </h2>
+              <p className="text-[11px] text-muted-foreground">
+                Masukkan email akunmu. Kami akan mengirimkan tautan untuk membuat kata sandi baru.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-3.5">
+              {errorMsg && (
+                <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive animate-in fade-in duration-200">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <span>{errorMsg}</span>
+                  </div>
+                </div>
+              )}
+
+              {successMsg && (
+                <div className="rounded-2xl border border-teal-500/30 bg-teal-500/10 p-3 text-xs text-teal-700 dark:text-teal-400 animate-in fade-in duration-200">
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+                    <span>{successMsg}</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <Label htmlFor="reset-email" className="text-xs font-semibold text-foreground/90">
+                  Alamat Email
+                </Label>
+                <Input
+                  id="reset-email"
+                  type="email"
+                  placeholder="kamu@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  className="h-11 text-xs rounded-2xl bg-muted/30 focus:bg-background border-border/80 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all px-3.5"
+                />
+              </div>
+
+              <div className="pt-1.5 space-y-2">
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full h-11 rounded-2xl [background-color:var(--color-teal-700)] bg-gradient-to-r from-teal-700 to-emerald-700 hover:from-teal-800 hover:to-emerald-800 text-white font-bold text-xs shadow-lg shadow-teal-500/25 active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Mengirim tautan...
+                    </>
+                  ) : (
+                    "Kirim Tautan Atur Ulang"
+                  )}
+                </Button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsForgotPasswordMode(false);
+                    setErrorMsg(null);
+                    setSuccessMsg(null);
+                  }}
+                  className="w-full py-2 text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
+                >
+                  Kembali ke Halaman Masuk
+                </button>
+              </div>
+            </form>
+          </div>
+        ) : (
         <div className="rounded-3xl border border-white/20 dark:border-white/10 bg-card/85 dark:bg-card/70 backdrop-blur-2xl shadow-2xl shadow-teal-950/20 p-5 sm:p-6 space-y-4 transition-all">
           {/* Segmented Pill Switcher (Masuk vs Buat Akun) */}
           <div className="grid grid-cols-2 p-1 rounded-2xl bg-muted/60 border border-border/50 text-xs font-semibold">
@@ -298,6 +452,23 @@ export default function LoginPage() {
               </div>
             </div>
 
+            {/* Link Lupa Kata Sandi (Khusus mode masuk) */}
+            {!isRegisterMode && (
+              <div className="flex justify-end pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsForgotPasswordMode(true);
+                    setErrorMsg(null);
+                    setSuccessMsg(null);
+                  }}
+                  className="text-[11px] font-semibold text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 hover:underline cursor-pointer"
+                >
+                  Lupa kata sandi?
+                </button>
+              </div>
+            )}
+
             {/* Input Konfirmasi Kata Sandi (Khusus mode daftar) */}
             {isRegisterMode && (
               <div className="space-y-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
@@ -365,6 +536,7 @@ export default function LoginPage() {
             </div>
           </form>
         </div>
+        )}
 
         {/* Feature Badges Footer */}
         <div className="mt-5 flex items-center justify-center gap-2 flex-wrap">

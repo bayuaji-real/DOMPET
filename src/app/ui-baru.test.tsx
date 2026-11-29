@@ -48,18 +48,21 @@ beforeEach(() => { entRaw = { plan: "pro", source: "paid", ai_limit: 1000, ai_us
 afterEach(() => cleanup());
 
 describe("Investasi: kalkulator", () => {
-  it("menampilkan tabel per tahun lalu per bulan", async () => {
+  it("tampil bersih di awal, lalu menampilkan tabel per tahun dan per bulan saat diisi", async () => {
     const u = userEvent.setup(); render(<InvestasiPage />);
-    expect(screen.getByText("Perkiraan nilai akhir")).toBeTruthy();
+    expect(screen.getByText("Isi simulasi investasimu untuk melihat perkiraan hasilnya.")).toBeTruthy();
+    await u.type(screen.getByLabelText("Setoran tiap bulan"), "500000");
+    await u.type(screen.getByLabelText("Return per tahun"), "6");
+    await u.type(screen.getByLabelText("Lama tahun"), "5");
+    expect(await screen.findByText("Perkiraan nilai akhir")).toBeTruthy();
     const rowsYear = screen.getAllByRole("row").length;
     expect(rowsYear).toBe(1 + 5);
     await u.click(screen.getByRole("button", { name: "Per bulan" }));
     expect(screen.getAllByRole("row").length).toBe(1 + 60);
   });
-  it("lama 0 tahun: pesan ramah, bukan tabel kosong", async () => {
-    const u = userEvent.setup(); render(<InvestasiPage />);
-    const yrs = screen.getByLabelText("Lama tahun"); await u.clear(yrs); await u.type(yrs, "0");
-    expect(screen.getByText(/minimal 1 tahun/)).toBeTruthy();
+  it("input belum lengkap: pesan ramah untuk isi simulasi", async () => {
+    render(<InvestasiPage />);
+    expect(screen.getByText("Isi simulasi investasimu untuk melihat perkiraan hasilnya.")).toBeTruthy();
   });
   it("disclaimer investasi selalu terlihat", () => { render(<InvestasiPage />); expect(screen.getByRole("note").textContent).toMatch(/tidak menjamin/); });
   it("Info Pasar: peringkat return terbesar di atas + sumber", async () => {
@@ -71,7 +74,7 @@ describe("Investasi: kalkulator", () => {
   });
   it("paket Gratis: kalkulator terbuka, tab Portofolio dan Info Pasar mati dan bertanda mahkota", async () => {
     entRaw = { plan: "free" }; nav.replace.mockClear(); render(<InvestasiPage />);
-    expect(screen.getByText("Perkiraan nilai akhir")).toBeTruthy();
+    expect(screen.getByText("Simulasi investasi")).toBeTruthy();
     const porto = screen.getByRole("tab", { name: "Portofolio (khusus Pro)" }) as HTMLButtonElement;
     const pasar = screen.getByRole("tab", { name: "Info Pasar (khusus Pro)" }) as HTMLButtonElement;
     expect(porto.disabled).toBe(true); expect(pasar.disabled).toBe(true);
@@ -172,7 +175,13 @@ describe("Kesehatan Finansial dan Prediksi", () => {
 
 describe("Cicilan & Utang", () => {
   it("simulator cicilan menghitung dan membandingkan", async () => {
+    const u = userEvent.setup();
     render(<CicilanUtangPage />);
+    expect(screen.getByText("Isi harga barang dan tenor dulu untuk melihat simulasi.")).toBeTruthy();
+    await u.type(screen.getByLabelText("Harga barang"), "3000000");
+    await u.type(screen.getByLabelText("Tenor bulan"), "6");
+    await u.type(screen.getByLabelText("Bunga flat per tahun"), "12");
+    await u.type(screen.getByLabelText("Biaya paylater per bulan"), "2,5");
     expect(await screen.findByText("Cicilan bunga flat")).toBeTruthy();
     expect(screen.getByText("Paylater")).toBeTruthy();
     expect(screen.getAllByText(/Setara bunga sekitar/).length).toBe(2);

@@ -77,7 +77,7 @@ export async function updateSession(request: NextRequest) {
     user = data.session?.user ?? null;
   }
 
-  const isAuthPath = pathname.startsWith("/login");
+  const isAuthPath = pathname.startsWith("/login") || pathname.startsWith("/auth");
   const isLandingPath = pathname === "/landing" || pathname.startsWith("/landing/");
   // #5 Mode demo HANYA di development lokal. Di production selalu mati (celah ditutup).
   const demoEnabled = process.env.NODE_ENV !== "production";
@@ -111,7 +111,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   // Jika user sudah login dan mencoba mengakses /login -> redirect ke beranda /
-  if (user && isAuthPath) {
+  if (user && pathname.startsWith("/login")) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     return NextResponse.redirect(url);

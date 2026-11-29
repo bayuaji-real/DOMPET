@@ -30,17 +30,15 @@ import { getTransactions, type Transaction } from "@/lib/data/transactions";
 import { getSavingsGoals, type GoalProgress } from "@/lib/data/goals";
 import {
   getTodayPaydaySchedule,
-  SAMPLE_PAYDAY_SCHEDULES,
   type PaydaySchedule,
 } from "@/lib/data/payday";
 import {
   getDueRecurringTransactions,
-  SAMPLE_RECURRING,
   type RecurringTransaction,
 } from "@/lib/data/recurring";
 import { getUserSettings, type UserSettings } from "@/lib/data/settings";
 import { toLivingAnswer } from "@/lib/living-cost";
-import { USE_SAMPLE_DATA, todayJakarta } from "@/lib/data/sample-mode";
+import { todayJakarta } from "@/lib/data/sample-mode";
 
 interface BerandaClientProps {
   initialWallets?: WalletBalance[];
@@ -86,8 +84,6 @@ export function BerandaClient({
   // Dompet yang dipilih di kartu Total Saldo (null = semua dompet); dipakai kartu Analisis.
   const [filterWalletId, setFilterWalletId] = React.useState<string | null>(null);
 
-  // State Simulasi Mode Gajian jika sedang di luar jadwal
-  const [showSimulatePayday, setShowSimulatePayday] = React.useState(false);
 
   // Inisialisasi hideBalance dari localStorage
   React.useEffect(() => {
@@ -113,16 +109,16 @@ export function BerandaClient({
         getWallets().catch(() => initialWallets),
         getTransactions({ limit: 5 }).catch(() => initialTransactions),
         getSavingsGoals().catch(() => initialGoals),
-        getTodayPaydaySchedule(todayJakarta()).catch(() => (USE_SAMPLE_DATA ? SAMPLE_PAYDAY_SCHEDULES[0] : null)),
-        getDueRecurringTransactions(todayJakarta()).catch(() => (USE_SAMPLE_DATA ? SAMPLE_RECURRING : [])),
+        getTodayPaydaySchedule(todayJakarta()).catch(() => null),
+        getDueRecurringTransactions(todayJakarta()).catch(() => []),
         getUserSettings().catch(() => null),
         getTransactions({ startDate: `${today.slice(0, 7)}-01`, endDate: today }).catch(() => null),
       ]);
       if (mList) setMonthTxs(mList);
 
-      if (wList && wList.length > 0) setWallets(wList);
+      if (wList) setWallets(wList);
       if (tList) setTransactions(tList);
-      if (gList && gList.length > 0) setGoals(gList);
+      if (gList) setGoals(gList);
       setPaydaySchedule(pSched);
       if (dRec) setDueRecurring(dRec);
       if (sData) setSettings(sData);
@@ -149,7 +145,7 @@ export function BerandaClient({
   }, [loadDashboardData]);
 
   // Masking Saldo jika hideBalance aktif
-  const displayAmount = (amt: bigint | number, isNegative = false) => {
+  const displayAmount = (amt: bigint | number, _isNegative = false) => {
     if (hideBalance) {
       return "••••••••";
     }
@@ -179,9 +175,9 @@ export function BerandaClient({
         <DailyQuotaCard />
 
         {/* 2. Kartu Gajian Hari Ini (Part A: Mode Gajian) */}
-        {(paydaySchedule || (USE_SAMPLE_DATA && showSimulatePayday)) && (
+        {paydaySchedule && (
           <PaydayCard
-            schedule={paydaySchedule || SAMPLE_PAYDAY_SCHEDULES[0]}
+            schedule={paydaySchedule}
             wallets={wallets.filter((w) => w.type !== "tabungan" && !w.goal_id)}
             goals={goals}
             livingCostAnswer={toLivingAnswer(settings?.living_cost_source, settings?.living_cost_per_payday, settings?.living_cost_monthly)}

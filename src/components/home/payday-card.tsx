@@ -16,7 +16,7 @@ import {
 } from "@/lib/data/payday";
 import type { WalletBalance } from "@/lib/data/wallets";
 import type { GoalProgress } from "@/lib/data/goals";
-import { USE_SAMPLE_DATA, todayJakarta } from "@/lib/data/sample-mode";
+import { todayJakarta } from "@/lib/data/sample-mode";
 import { splitPayday, clampAllocation, orderGoals, type SplitGoal } from "@/lib/payday-split";
 import { type LivingCostAnswer } from "@/lib/living-cost";
 import Link from "next/link";
@@ -39,7 +39,6 @@ export function PaydayCard({
   defaultWalletId,
   onSuccess,
 }: PaydayCardProps) {
-  const [isOpen, setIsOpen] = React.useState(true);
   const [isSuccess, setIsSuccess] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);

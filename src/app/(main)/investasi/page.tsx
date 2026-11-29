@@ -45,36 +45,49 @@ export default function InvestasiPage() {
 
 function Kalkulator() {
   const [initial, setInitial] = React.useState(0);
-  const [monthly, setMonthly] = React.useState(500_000);
-  const [ret, setRet] = React.useState("6");
-  const [years, setYears] = React.useState("5");
+  const [monthly, setMonthly] = React.useState(0);
+  const [ret, setRet] = React.useState("");
+  const [years, setYears] = React.useState("");
   const [view, setView] = React.useState<"bulan" | "tahun">("tahun");
   const retNum = Number(ret.replace(",", ".")) || 0;
-  const res = React.useMemo(() => simulateInvestment({ initial, monthly, annualReturnPct: retNum, years: Number(years) || 0 }), [initial, monthly, retNum, years]);
-  const rows = view === "tahun" ? res.years : res.months;
+  const yearsNum = Number(years) || 0;
+  const hasInput = (initial > 0 || monthly > 0) && years.trim() !== "" && yearsNum > 0 && ret.trim() !== "";
+  const res = React.useMemo(
+    () => (hasInput ? simulateInvestment({ initial, monthly, annualReturnPct: retNum, years: yearsNum }) : null),
+    [hasInput, initial, monthly, retNum, yearsNum]
+  );
+  const rows = res ? (view === "tahun" ? res.years : res.months) : [];
   return (
     <div className="space-y-3">
       <FormCard title="Simulasi investasi" desc="Simulasi sederhana, bukan janji keuntungan." icon="📈">
-        <Field label="Uang awal"><MoneyInput value={initial} onChange={setInitial} aria-label="Uang awal" placeholder="0" suffix="Rp" /></Field>
-        <Field label="Setoran tiap bulan"><MoneyInput value={monthly} onChange={setMonthly} aria-label="Setoran tiap bulan" suffix="Rp" /></Field>
+        <Field label="Uang awal"><MoneyInput value={initial} onChange={setInitial} aria-label="Uang awal" placeholder="Contoh: 1.000.000" suffix="Rp" /></Field>
+        <Field label="Setoran tiap bulan"><MoneyInput value={monthly} onChange={setMonthly} aria-label="Setoran tiap bulan" placeholder="Contoh: 500.000" suffix="Rp" /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Perkiraan return per tahun (%)"><Input className="h-10 rounded-xl" inputMode="decimal" aria-label="Return per tahun" value={ret} onChange={(e) => setRet(e.target.value.replace(/[^\d.,-]/g, ""))} /></Field>
-          <Field label="Lama (tahun)"><Input className="h-10 rounded-xl" inputMode="numeric" aria-label="Lama tahun" value={years} onChange={(e) => setYears(e.target.value.replace(/\D/g, "").slice(0, 2))} /></Field>
+          <Field label="Perkiraan return per tahun (%)"><Input className="h-10 rounded-xl" inputMode="decimal" aria-label="Return per tahun" placeholder="Contoh: 6" value={ret} onChange={(e) => setRet(e.target.value.replace(/[^\d.,-]/g, ""))} /></Field>
+          <Field label="Lama (tahun)"><Input className="h-10 rounded-xl" inputMode="numeric" aria-label="Lama tahun" placeholder="Contoh: 5" value={years} onChange={(e) => setYears(e.target.value.replace(/\D/g, "").slice(0, 2))} /></Field>
         </div>
       </FormCard>
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <Stat label="Total setoran" value={formatRupiah(res.contributed)} />
-        <Stat label="Perkiraan nilai akhir" value={formatRupiah(res.finalValue)} strong />
-        <Stat label="Selisih" value={formatRupiah(res.gain)} neg={res.gain < 0} />
-      </div>
-      <Segmented label="Tampilan hasil" value={view} onChange={setView} options={[{ value: "tahun", label: "Per tahun", icon: "📅" }, { value: "bulan", label: "Per bulan", icon: "🗓️" }]} />
-      {rows.length === 0 ? <EmptyState emoji="📈">Isi lama investasi minimal 1 tahun untuk melihat tabel.</EmptyState> : (
-        <div className="max-h-96 overflow-auto rounded-3xl border border-border/80 bg-card shadow-xs">
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-emerald-400/15 text-left text-xs font-bold text-emerald-800 dark:text-emerald-200"><tr><th className="p-2">{view === "tahun" ? "Tahun" : "Bulan"}</th><th className="p-2 text-right">Setoran</th><th className="p-2 text-right">Nilai</th></tr></thead>
-            <tbody>{rows.map((r) => (<tr key={r.month} className="border-t"><td className="p-2">{view === "tahun" ? r.month / 12 : r.month}</td><td className="p-2 text-right">{formatRupiah(r.contributed)}</td><td className="p-2 text-right font-extrabold text-emerald-700 dark:text-emerald-300">{formatRupiah(r.value)}</td></tr>))}</tbody>
-          </table>
-        </div>
+      {!res ? (
+        <EmptyState emoji="📈">
+          Isi simulasi investasimu untuk melihat perkiraan hasilnya.
+        </EmptyState>
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <Stat label="Total setoran" value={formatRupiah(res.contributed)} />
+            <Stat label="Perkiraan nilai akhir" value={formatRupiah(res.finalValue)} strong />
+            <Stat label="Selisih" value={formatRupiah(res.gain)} neg={res.gain < 0} />
+          </div>
+          <Segmented label="Tampilan hasil" value={view} onChange={setView} options={[{ value: "tahun", label: "Per tahun", icon: "📅" }, { value: "bulan", label: "Per bulan", icon: "🗓️" }]} />
+          {rows.length === 0 ? <EmptyState emoji="📈">Isi lama investasi minimal 1 tahun untuk melihat tabel.</EmptyState> : (
+            <div className="max-h-96 overflow-auto rounded-3xl border border-border/80 bg-card shadow-xs">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-emerald-400/15 text-left text-xs font-bold text-emerald-800 dark:text-emerald-200"><tr><th className="p-2">{view === "tahun" ? "Tahun" : "Bulan"}</th><th className="p-2 text-right">Setoran</th><th className="p-2 text-right">Nilai</th></tr></thead>
+                <tbody>{rows.map((r) => (<tr key={r.month} className="border-t"><td className="p-2">{view === "tahun" ? r.month / 12 : r.month}</td><td className="p-2 text-right">{formatRupiah(r.contributed)}</td><td className="p-2 text-right font-extrabold text-emerald-700 dark:text-emerald-300">{formatRupiah(r.value)}</td></tr>))}</tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 import { nextMonthOnDay } from "@/lib/dates";
 import { createClient, isSupabaseConfigured } from "../supabase/client";
-import type { Database, TransactionType, RecurringRule } from "@/types/database";
+import type { Database } from "@/types/database";
 import { createTransaction } from "./transactions";
 import { USE_SAMPLE_DATA, todayJakarta } from "./sample-mode";
 
@@ -77,14 +77,14 @@ export async function getRecurringTransactions(): Promise<RecurringTransaction[]
       .select("*")
       .order("next_date", { ascending: true });
 
-    if (!error && data && data.length > 0) {
-      return data;
+    if (!error) {
+      return data ?? [];
     }
+    return [];
   } catch (err) {
-    console.warn("Gagal fetch recurring_transactions dari DB, gunakan sample:", err);
+    console.warn("Gagal fetch recurring_transactions dari DB:", err);
+    return [];
   }
-
-  return USE_SAMPLE_DATA ? SAMPLE_RECURRING : [];
 }
 
 /**

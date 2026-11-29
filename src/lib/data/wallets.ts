@@ -1,6 +1,6 @@
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
-import { USE_SAMPLE_DATA, todayJakarta } from "./sample-mode";
+import { USE_SAMPLE_DATA } from "./sample-mode";
 
 export type Wallet = Database["public"]["Tables"]["wallets"]["Row"];
 export type WalletBalance = Database["public"]["Views"]["wallet_balances"]["Row"];
@@ -86,10 +86,10 @@ export async function getWallets(): Promise<WalletBalance[]> {
 
   if (error) {
     console.warn("Gagal mengambil data dompet dari DB, fallback:", error);
-    return USE_SAMPLE_DATA ? SAMPLE_WALLETS : [];
+    return [];
   }
 
-  return data && data.length > 0 ? data : USE_SAMPLE_DATA ? SAMPLE_WALLETS : [];
+  return data ?? [];
 }
 
 export async function getWalletById(id: string): Promise<WalletBalance | null> {

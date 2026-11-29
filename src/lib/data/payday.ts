@@ -49,21 +49,23 @@ export async function getPaydaySchedules(limit = 3): Promise<PaydaySchedule[]> {
       return data;
     }
 
-    // Coba ambil semua jadwal yang ada
-    const fallbackRes = await supabase
-      .from("payday_schedule")
-      .select("*")
-      .order("date", { ascending: true })
-      .limit(limit);
+    if (!error && data && data.length === 0) {
+      // Coba ambil semua jadwal yang ada untuk user
+      const fallbackRes = await supabase
+        .from("payday_schedule")
+        .select("*")
+        .order("date", { ascending: true })
+        .limit(limit);
 
-    if (!fallbackRes.error && fallbackRes.data && fallbackRes.data.length > 0) {
-      return fallbackRes.data;
+      if (!fallbackRes.error && fallbackRes.data) {
+        return fallbackRes.data;
+      }
     }
+    return [];
   } catch (err) {
-    console.warn("Gagal fetch payday_schedule dari DB, gunakan fallback sampel:", err);
+    console.warn("Gagal fetch payday_schedule dari DB:", err);
+    return [];
   }
-
-  return USE_SAMPLE_DATA ? SAMPLE_PAYDAY_SCHEDULES : [];
 }
 
 /**

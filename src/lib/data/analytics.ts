@@ -1,4 +1,4 @@
-import { createClient as createBrowserSupabase } from "../supabase/client";
+import { createClient as createBrowserSupabase, isSupabaseConfigured } from "../supabase/client";
 
 /**
  * Analitik dijalankan di server (route /api/analytics & halaman /analisis).
@@ -644,11 +644,12 @@ async function calculateAnalyticsFallback(
     // Fallback ke dataset sampel
   }
 
-  // Jika transaksi di Supabase masih kosong atau sedikit, gabungkan dataset sampel realistis
+  // Jangan mencampurkan data sampel ke akun pengguna asli saat Supabase terhubung.
+  // Data sampel hanya dipakai dalam pengujian otomatis lokal tanpa backend.
   const allTransactions =
-    !USE_SAMPLE_DATA || dbTransactions.length > 5
-      ? dbTransactions
-      : [...dbTransactions, ...SAMPLE_TRANSACTIONS];
+    !isSupabaseConfigured() && USE_SAMPLE_DATA
+      ? SAMPLE_TRANSACTIONS
+      : dbTransactions;
 
   // Filter transaksi periode aktif
   const currentTxs = allTransactions.filter(

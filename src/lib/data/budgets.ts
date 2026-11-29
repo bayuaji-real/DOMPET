@@ -1,6 +1,6 @@
 import { createClient, isSupabaseConfigured } from "../supabase/client";
 import type { Database } from "@/types/database";
-import { USE_SAMPLE_DATA, todayJakarta } from "./sample-mode";
+import { USE_SAMPLE_DATA } from "./sample-mode";
 
 export type Budget = Database["public"]["Tables"]["budgets"]["Row"];
 
@@ -64,15 +64,15 @@ export async function getBudgets(month = "2026-11"): Promise<Budget[]> {
       .select("*")
       .eq("month", toDbMonth(month));
 
-    if (!error && data && data.length > 0) {
-      return data.map(normalizeBudget);
+    if (!error) {
+      return (data ?? []).map(normalizeBudget);
     }
     if (error) console.warn("Gagal fetch budgets:", error.message);
+    return [];
   } catch (err) {
-    console.warn("Gagal fetch budgets dari DB, gunakan fallback:", err);
+    console.warn("Gagal fetch budgets dari DB:", err);
+    return [];
   }
-
-  return (USE_SAMPLE_DATA ? SAMPLE_BUDGETS : []).filter((b) => b.month === month);
 }
 
 /**

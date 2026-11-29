@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import { todayJakarta } from "@/lib/data/sample-mode";
 import type { Database } from "@/types/database";
 import { isSpendableWallet, type WalletBalance } from "@/lib/data/wallets";
-import { deleteSavingsGoal, SAMPLE_GOALS } from "@/lib/data/goals";
+import { deleteSavingsGoal } from "@/lib/data/goals";
 import {
   calculateSavingsProjection,
   type SavingsProjectionResult,
@@ -22,7 +22,6 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   Sparkles,
-  AlertTriangle,
   Building2,
   TrendingUp,
   TrendingDown,
@@ -151,8 +150,7 @@ export default function TabunganPage() {
       amount: number; wallet_id: string; note: string | null; goal_id: string | null;
     }[];
 
-    const rawGoals =
-      goalsRes.data && goalsRes.data.length > 0 ? goalsRes.data : SAMPLE_GOALS;
+    const rawGoals = (goalsRes.data ?? []) as Database["public"]["Views"]["goal_progress"]["Row"][];
     setGoals(
       rawGoals.map((g) => ({
         id: g.id as string,
@@ -680,8 +678,24 @@ export default function TabunganPage() {
             </div>
           )}
           {!loading && goals.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-border/70 p-6 text-center text-xs text-muted-foreground">
-              Belum ada target tabungan. Ketuk <strong>Buat Target</strong> untuk memulai.
+            <div className="rounded-2xl border border-dashed border-border/70 p-8 text-center space-y-3 bg-card/50">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                <Target className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-sm font-bold text-foreground">Belum Ada Target Tabungan</h4>
+                <p className="text-xs text-muted-foreground max-w-xs mx-auto">
+                  Mulai buat target tabungan pertamamu dan wujudkan impianmu selangkah demi selangkah.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs gap-1.5"
+                onClick={() => setIsChatOpen(true)}
+              >
+                <Plus className="h-4 w-4" />
+                Buat Target
+              </Button>
             </div>
           )}
           {goals.map((goal) => {

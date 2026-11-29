@@ -124,109 +124,7 @@ export default function TransaksiPage() {
   const [isLoading, setIsLoading] = React.useState(false);
   const [visibleCount, setVisibleCount] = React.useState(8);
 
-  const [transactions, setTransactions] = React.useState<TrxItem[]>(USE_SAMPLE_DATA ? [
-    {
-      id: "trx-receipt-1",
-      judul: "Indomaret Point Sudirman",
-      merchant: "Indomaret Point",
-      kategori: "Belanja Harian",
-      dompet: "GoPay",
-      nominal: -82500n,
-      tanggal: "20 Nov 2026",
-      tipe: "PENGELUARAN",
-      source: "receipt",
-      receipt_path: "/samples/struk-indomaret.jpg",
-      catatan: "Belanja mingguan: Roti tawar, susu UHT, kopi botol",
-      tax_breakdown: {
-        subtotal: 87500,
-        discount: 5000,
-        tax: 8175,
-        tax_name: "PPN 11% (Termasuk)",
-        service_charge: 0,
-        rounding: 0,
-      },
-      items: [
-        { name: "ROTI TAWAR GANDUM 1X", qty: 1, price: 19500 },
-        { name: "ULTRA MILK FULL CREAM 1L", qty: 2, price: 38000 },
-        { name: "KOPI KENANGAN RTD 220ML", qty: 2, price: 30000 },
-      ],
-    },
-    {
-      id: "trx-receipt-2",
-      judul: "Kopi Kenangan Kokas",
-      merchant: "Kopi Kenangan",
-      kategori: "Makanan & Minuman",
-      dompet: "Uang Tunai",
-      nominal: -71000n,
-      tanggal: "20 Nov 2026",
-      tipe: "PENGELUARAN",
-      source: "receipt",
-      receipt_path: "/samples/struk-kopi-kenangan.jpg",
-      catatan: "Nongkrong sore: 2 Kopi Kenangan Mantan + Roti Coklat",
-      tax_breakdown: {
-        subtotal: 62000,
-        tax: 6200,
-        tax_name: "PB1 Resto (10%)",
-        service_charge: 3100,
-        discount: 0,
-        rounding: -300,
-      },
-      items: [
-        { name: "2X KOPI KENANGAN MANTAN (L)", qty: 2, price: 48000 },
-        { name: "1X ROTI COKLAT KLASIK", qty: 1, price: 14000 },
-      ],
-    },
-    {
-      id: "1",
-      judul: "Kopi Susu Senja",
-      kategori: "Makanan & Minuman",
-      dompet: "GoPay",
-      nominal: -22000n,
-      tanggal: "20 Nov 2026",
-      tipe: "PENGELUARAN",
-      source: "manual",
-    },
-    {
-      id: "2",
-      judul: "Nasi Padang Spesial Rendang",
-      kategori: "Makanan & Minuman",
-      dompet: "Uang Tunai",
-      nominal: -25000n,
-      tanggal: "20 Nov 2026",
-      tipe: "PENGELUARAN",
-      source: "manual",
-    },
-    {
-      id: "3",
-      judul: "Gaji Bulanan",
-      kategori: "Pemasukan",
-      dompet: "BCA Utama",
-      nominal: 8500000n,
-      tanggal: "19 Nov 2026",
-      tipe: "PEMASUKAN",
-      source: "payday",
-    },
-    {
-      id: "4",
-      judul: "Beli Paket Internet 50GB",
-      kategori: "Tagihan",
-      dompet: "GoPay",
-      nominal: -110000n,
-      tanggal: "18 Nov 2026",
-      tipe: "PENGELUARAN",
-      source: "manual",
-    },
-    {
-      id: "5",
-      judul: "Cashback Belanja Online",
-      kategori: "Pemasukan",
-      dompet: "GoPay",
-      nominal: 15000n,
-      tanggal: "17 Nov 2026",
-      tipe: "PEMASUKAN",
-      source: "manual",
-    },
-  ] : []);
+  const [transactions, setTransactions] = React.useState<TrxItem[]>([]);
 
   // Muat transaksi live dari database Supabase dan dengarkan update event
   React.useEffect(() => {
@@ -298,14 +196,8 @@ export default function TransaksiPage() {
             };
           });
 
-          // Tampilkan transaksi live dari database di bagian atas
-          setTransactions((prev) => {
-            // Di production hanya data asli. Data contoh hanya di mode pengembangan.
-            if (!USE_SAMPLE_DATA) return liveItems;
-            const liveIds = new Set(liveItems.map((l) => l.id));
-            const remainingMocks = prev.filter((p) => !liveIds.has(p.id));
-            return [...liveItems, ...remainingMocks];
-          });
+          // Tampilkan transaksi live dari database
+          setTransactions(liveItems);
         }
       } catch (err) {
         console.warn("Gagal memuat riwayat transaksi live:", err);

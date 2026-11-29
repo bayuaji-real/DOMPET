@@ -62,4 +62,18 @@ describe("Middleware Redirects", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("location")).toBeNull();
   });
+
+  it("allows access to auth verification routes without redirect to login", async () => {
+    const req = new NextRequest("https://getdompetku.my.id/auth/confirm?token_hash=abc123xyz");
+    const res = await updateSession(req);
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+
+    const reqVerified = new NextRequest("https://getdompetku.my.id/auth/verified");
+    const resVerified = await updateSession(reqVerified);
+
+    expect(resVerified.status).toBe(200);
+    expect(resVerified.headers.get("location")).toBeNull();
+  });
 });
