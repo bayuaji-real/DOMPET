@@ -101,23 +101,34 @@ describe("Landing Page Components & User Flow", () => {
     expect(screen.getByText(/pengeluaran terbesarku bocor di mana\?/i)).toBeDefined();
   });
 
-  it("displays accurate pricing cards with honest Indonesian rates across 4 blocks", () => {
+  it("displays unified 2-card pricing (Basic & Pro) with strikethrough prices, period toggle, and best seller badge", () => {
     render(<LandingClient isLoggedIn={false} />);
 
     // Basic (Rp0)
-    expect(screen.getAllByText("Rp0").length).toBeGreaterThan(0);
+    expect(screen.getByText("Basic")).toBeDefined();
+    expect(screen.getByText("Rp0")).toBeDefined();
+    expect(screen.getByText(/Tanpa biaya selamanya/i)).toBeDefined();
 
-    // Pro 1 Bulan (Rp15.000)
-    expect(screen.getAllByText("Rp15.000").length).toBeGreaterThan(0);
+    // Default Pro is 12 Bulan with Best Seller badge and strikethrough Rp240.000
+    expect(screen.getByText(/Best Seller/i)).toBeDefined();
+    expect(screen.getByText("Rp240.000")).toBeDefined();
+    expect(screen.getByText("Rp99.000")).toBeDefined();
+    expect(screen.getByText(/Rp271/i)).toBeDefined();
+    expect(screen.getByText(/Pilih Pro 12 Bulan/i)).toBeDefined();
 
-    // Pro 6 Bulan (Rp50.000)
-    expect(screen.getAllByText("Rp50.000").length).toBeGreaterThan(0);
+    // Switch to 1 Bulan: strikethrough Rp20.000, current Rp15.000
+    const btn1Bulan = screen.getByRole("button", { name: "1 Bulan" });
+    fireEvent.click(btn1Bulan);
+    expect(screen.getByText("Rp20.000")).toBeDefined();
+    expect(screen.getByText("Rp15.000")).toBeDefined();
+    expect(screen.getByText(/Pilih Pro 1 Bulan/i)).toBeDefined();
 
-    // Pro 12 Bulan (Rp99.000)
-    expect(screen.getAllByText("Rp99.000").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Rp271/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/PALING HEMAT & POPULER/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Pilih Pro 12 Bulan/i).length).toBeGreaterThan(0);
+    // Switch to 6 Bulan: strikethrough Rp120.000, current Rp50.000
+    const btn6Bulan = screen.getByRole("button", { name: "6 Bulan" });
+    fireEvent.click(btn6Bulan);
+    expect(screen.getByText("Rp120.000")).toBeDefined();
+    expect(screen.getByText("Rp50.000")).toBeDefined();
+    expect(screen.getByText(/Pilih Pro 6 Bulan/i)).toBeDefined();
   });
 
   it("expands and collapses FAQ accordion items", () => {

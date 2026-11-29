@@ -120,30 +120,52 @@ test.describe("Landing Page Multi-Viewport Responsive Tests", () => {
     await expect(page.getByText(/geser untuk menguji nominal gajianmu/i)).toBeVisible();
   });
 
-  test("Mobile Pricing duration selector works (393x852)", async ({ page }) => {
+  test("Pricing 2-card layout, duration selector, and strikethrough prices work (393x852)", async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 852 });
     await page.goto("/landing", { waitUntil: "networkidle" });
 
-    // Default is 12 Bulan with "Paling Hemat & Populer"
-    await expect(page.getByText("PALING HEMAT & POPULER").first()).toBeVisible();
+    // Default is 12 Bulan with "Best Seller" badge and strikethrough Rp240.000
+    await expect(page.getByText(/Best Seller/i).first()).toBeVisible();
+    await expect(page.getByText("Rp240.000").first()).toBeVisible();
+    await expect(page.getByText("Rp99.000").first()).toBeVisible();
 
-    // Select 1 Bulan
+    // Select 1 Bulan: strikethrough Rp20.000, current Rp15.000
     const btn1Bulan = page.getByRole("button", { name: "1 Bulan" }).first();
     await btn1Bulan.click();
+    await expect(page.getByText("Rp20.000").first()).toBeVisible();
+    await expect(page.getByText("Rp15.000").first()).toBeVisible();
     await expect(page.getByText("Pilih Pro 1 Bulan").first()).toBeVisible();
 
-    // Select 6 Bulan
+    // Select 6 Bulan: strikethrough Rp120.000, current Rp50.000
     const btn6Bulan = page.getByRole("button", { name: "6 Bulan" }).first();
     await btn6Bulan.click();
+    await expect(page.getByText("Rp120.000").first()).toBeVisible();
+    await expect(page.getByText("Rp50.000").first()).toBeVisible();
     await expect(page.getByText("Pilih Pro 6 Bulan").first()).toBeVisible();
   });
 
-  test("Mobile Feature Showcase carousel and selector work (393x852)", async ({ page }) => {
+  test("Desktop Pricing also uses 2-card layout (1440x900)", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/landing", { waitUntil: "networkidle" });
+
+    // Verify 2 cards: Basic and Pro
+    const pricingSection = page.locator("#paket");
+    await expect(pricingSection.getByRole("heading", { name: "Basic" })).toBeVisible();
+    await expect(pricingSection.getByRole("heading", { name: /Pro 12 Bulan/i })).toBeVisible();
+    await expect(pricingSection.getByText(/Best Seller/i)).toBeVisible();
+    await expect(pricingSection.getByText("Rp240.000")).toBeVisible();
+  });
+
+  test("Mobile Feature Showcase carousel and selector work without number prefix (393x852)", async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 852 });
     await page.goto("/landing", { waitUntil: "networkidle" });
 
     const select = page.getByLabel("Pilih Fitur");
     await expect(select).toBeVisible();
+
+    // Verify option text does not have '#' prefix
+    const optionText = await select.locator("option").first().innerText();
+    expect(optionText).not.toMatch(/^#\d+/);
 
     const nextBtn = page.getByRole("button", { name: "Fitur Selanjutnya" });
     await expect(nextBtn).toBeVisible();

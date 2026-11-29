@@ -158,7 +158,7 @@ export function LandingFeaturesGrid() {
             >
               {features.map((f, idx) => (
                 <option key={f.id} value={idx}>
-                  #{idx + 1} • {f.tag} - {f.title}
+                  {f.title}
                 </option>
               ))}
             </select>

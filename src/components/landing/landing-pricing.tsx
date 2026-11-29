@@ -10,8 +10,7 @@ interface LandingPricingProps {
 }
 
 export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
-  const [selectedPlan, setSelectedPlan] = React.useState<"basic" | "1" | "6" | "12">("12");
-  const [mobileProDuration, setMobileProDuration] = React.useState<"1" | "6" | "12">("12");
+  const [proDuration, setProDuration] = React.useState<"1" | "6" | "12">("12");
 
   const proFeatures = [
     "Unlimited catat transaksi pakai foto struk (OCR AI)",
@@ -40,6 +39,7 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
       crown: false,
       tag: "Paket Pemula",
       badge: "Gratis Selamanya",
+      originalPrice: null,
       price: "Rp0",
       period: "selamanya",
       daily: null,
@@ -57,6 +57,7 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
       crown: true,
       tag: "Fleksibel",
       badge: "Bebas Komitmen",
+      originalPrice: "Rp20.000",
       price: "Rp15.000",
       period: "/ bulan",
       daily: "Cuma Rp500 / hari, coba dulu sebulan",
@@ -76,7 +77,8 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
       name: "Pro 6 Bulan",
       crown: true,
       tag: "Setengah Tahun",
-      badge: "Hemat 44%",
+      badge: "Hemat 58%",
+      originalPrice: "Rp120.000",
       price: "Rp50.000",
       period: "/ 6 bulan",
       daily: "Cuma Rp277 / hari",
@@ -96,7 +98,8 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
       name: "Pro 12 Bulan",
       crown: true,
       tag: "Akses 1 Tahun",
-      badge: "Hemat 45%",
+      badge: "Hemat 59%",
+      originalPrice: "Rp240.000",
       price: "Rp99.000",
       period: "/ tahun",
       daily: "✨ Cuma Rp271 / hari",
@@ -113,7 +116,7 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
     },
   ];
 
-  const activeProPlan = plans.find((p) => p.id === mobileProDuration) || plans[3];
+  const activeProPlan = plans.find((p) => p.id === proDuration) || plans[3];
   const basicPlan = plans[0];
 
   return (
@@ -133,85 +136,82 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
           </p>
         </div>
 
-        {/* MOBILE VIEWPORT ONLY (< lg): Consolidated 2 Cards Layout (Basic + Pro with duration toggle) */}
-        <div className="lg:hidden space-y-6">
+        {/* UNIFIED 2-CARD PRICING (Desktop: 2 columns side by side, Mobile: stacked) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 max-w-5xl mx-auto items-stretch">
           {/* Card 1: Basic */}
-          <div className="rounded-3xl p-5 border border-border/80 bg-card shadow-xs flex flex-col justify-between">
+          <div className="rounded-3xl p-6 sm:p-8 border border-border/80 bg-card shadow-xs flex flex-col justify-between transition-all">
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                   {basicPlan.tag}
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-muted text-muted-foreground">
                   {basicPlan.badge}
                 </span>
               </div>
 
-              <h3 className="text-xl font-extrabold text-foreground">
+              <h3 className="text-2xl font-extrabold text-foreground">
                 {basicPlan.name}
               </h3>
-              <p className="text-xs text-muted-foreground mt-1 leading-snug">
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 leading-relaxed">
                 {basicPlan.description}
               </p>
 
-              <div className="mt-4 mb-1">
-                <span className="text-3xl font-black text-foreground">
+              <div className="mt-6 mb-1">
+                <span className="text-3xl sm:text-4xl font-black text-foreground">
                   {basicPlan.price}
                 </span>
-                <span className="text-xs text-muted-foreground ml-1.5">{basicPlan.period}</span>
+                <span className="text-xs sm:text-sm text-muted-foreground ml-1.5">{basicPlan.period}</span>
               </div>
-              <p className="text-xs text-muted-foreground mb-4">
+              <p className="text-xs text-muted-foreground mb-6">
                 Tanpa biaya selamanya
               </p>
 
-              <ul className="space-y-2.5 text-xs text-foreground/85 border-t border-border/60 pt-4">
+              <ul className="space-y-3 text-xs sm:text-sm text-foreground/85 border-t border-border/60 pt-5">
                 {basicPlan.features.map((f, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <Check className="size-3.5 shrink-0 mt-0.5 text-muted-foreground" strokeWidth={2.5} />
-                    <span className="leading-tight text-xs">{f}</span>
+                  <li key={i} className="flex items-start gap-2.5">
+                    <Check className="size-4 shrink-0 mt-0.5 text-muted-foreground" strokeWidth={2.5} />
+                    <span className="leading-snug">{f}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="pt-5 mt-auto">
+            <div className="pt-8 mt-auto">
               <Link
                 href={basicPlan.primaryCta.href}
-                className="w-full flex items-center justify-center gap-1.5 min-h-[48px] py-3 rounded-2xl text-xs font-black transition-all active:scale-98 bg-muted/80 hover:bg-muted text-foreground border border-border/80 shadow-xs"
+                className="w-full flex items-center justify-center gap-1.5 min-h-[48px] py-3.5 px-4 rounded-2xl text-xs sm:text-sm font-black transition-all active:scale-98 bg-muted/80 hover:bg-muted text-foreground border border-border/80 shadow-xs"
               >
                 <span>{basicPlan.primaryCta.text}</span>
               </Link>
             </div>
           </div>
 
-          {/* Card 2: Pro with Duration Selector */}
-          <div className="rounded-3xl p-5 border-2 border-teal-500 bg-gradient-to-b from-teal-500/10 via-card to-card shadow-xl shadow-teal-500/10 flex flex-col justify-between relative">
-            {/* 12 Bulan Popular Badge */}
-            {mobileProDuration === "12" && (
-              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-gradient-to-r from-teal-600 to-emerald-600 text-white text-[10px] font-black shadow-md flex items-center gap-1 whitespace-nowrap">
-                <Sparkles className="size-3" />
-                <span>PALING HEMAT & POPULER</span>
+          {/* Card 2: Pro with Duration Selector & Strikethrough Pricing */}
+          <div className="rounded-3xl p-6 sm:p-8 border-2 border-teal-500 bg-gradient-to-b from-teal-500/10 via-card to-card shadow-xl shadow-teal-500/10 flex flex-col justify-between relative transition-all">
+            {/* Best Seller Highlighted Badge for 12 Bulan */}
+            {proDuration === "12" && (
+              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-gradient-to-r from-teal-600 to-emerald-600 text-white text-xs font-black shadow-md flex items-center gap-1.5 whitespace-nowrap">
+                <span>👍</span>
+                <span>Best Seller</span>
               </div>
             )}
 
             <div>
               {/* Duration Selector Tabs */}
-              <div className="mb-4 mt-1">
-                <p className="text-[11px] font-bold text-muted-foreground mb-1.5">Pilih Periode Langganan:</p>
-                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-muted/60 border border-border/80">
+              <div className="mb-5 mt-1">
+                <p className="text-xs font-bold text-muted-foreground mb-2">Pilih Periode Langganan:</p>
+                <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-muted/60 border border-border/80">
                   {(["1", "6", "12"] as const).map((dur) => {
-                    const isDurActive = mobileProDuration === dur;
+                    const isDurActive = proDuration === dur;
                     const durLabel = dur === "1" ? "1 Bulan" : dur === "6" ? "6 Bulan" : "12 Bulan";
                     return (
                       <button
                         key={dur}
                         type="button"
-                        onClick={() => {
-                          setMobileProDuration(dur);
-                          setSelectedPlan(dur);
-                        }}
+                        onClick={() => setProDuration(dur)}
                         className={cn(
-                          "py-2.5 px-2 rounded-xl text-xs font-black transition-all cursor-pointer min-h-[44px] flex items-center justify-center text-center",
+                          "py-2.5 px-2 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer min-h-[44px] flex items-center justify-center text-center",
                           isDurActive
                             ? "bg-teal-600 text-white shadow-xs"
                             : "text-muted-foreground hover:text-foreground"
@@ -226,64 +226,69 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
 
               {/* Pro Sub-Header */}
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
                   {activeProPlan.tag}
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-600 text-white">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-600 text-white">
                   {activeProPlan.badge}
                 </span>
               </div>
 
               {/* Plan Name */}
-              <h3 className="text-xl font-extrabold text-foreground flex items-center gap-1.5">
+              <h3 className="text-2xl font-extrabold text-foreground flex items-center gap-1.5">
                 <span>{activeProPlan.name}</span>
-                <span className="text-sm">👑</span>
+                <span className="text-base">👑</span>
               </h3>
-              <p className="text-xs text-muted-foreground mt-1 leading-snug">
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 leading-relaxed">
                 {activeProPlan.description}
               </p>
 
-              {/* Price */}
-              <div className="mt-4 mb-1">
-                <span className="text-3xl font-black text-foreground">
+              {/* Price with Original Price Strikethrough */}
+              <div className="mt-6 mb-1 flex items-baseline flex-wrap gap-x-2">
+                {activeProPlan.originalPrice && (
+                  <span className="text-base sm:text-lg text-muted-foreground line-through font-semibold">
+                    {activeProPlan.originalPrice}
+                  </span>
+                )}
+                <span className="text-3xl sm:text-4xl font-black text-foreground">
                   {activeProPlan.price}
                 </span>
-                <span className="text-xs text-muted-foreground ml-1.5">{activeProPlan.period}</span>
+                <span className="text-xs sm:text-sm text-muted-foreground ml-1">{activeProPlan.period}</span>
               </div>
 
               {/* Daily note */}
-              <div className="h-5 mb-4">
-                <p className="text-xs font-bold leading-tight text-teal-600 dark:text-teal-400">
+              <div className="h-5 mb-5">
+                <p className="text-xs sm:text-sm font-bold leading-tight text-teal-600 dark:text-teal-400">
                   {activeProPlan.daily}
                 </p>
               </div>
 
-              {/* Shared Pro Features List (Rendered once on mobile) */}
-              <ul className="space-y-2.5 text-xs text-foreground/85 border-t border-border/60 pt-4">
+              {/* Shared Pro Features List (Rendered once) */}
+              <ul className="space-y-3 text-xs sm:text-sm text-foreground/85 border-t border-border/60 pt-5">
                 {proFeatures.map((f, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <Check className="size-3.5 shrink-0 mt-0.5 text-teal-600 dark:text-teal-400" strokeWidth={2.5} />
-                    <span className="leading-tight text-xs">{f}</span>
+                  <li key={i} className="flex items-start gap-2.5">
+                    <Check className="size-4 shrink-0 mt-0.5 text-teal-600 dark:text-teal-400" strokeWidth={2.5} />
+                    <span className="leading-snug">{f}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
             {/* Pro Action Buttons */}
-            <div className="pt-6 space-y-2.5 mt-auto">
+            <div className="pt-8 space-y-3 mt-auto">
               <Link
                 href={activeProPlan.primaryCta.href}
-                className="w-full flex items-center justify-center gap-1.5 min-h-[48px] py-3 rounded-2xl text-xs font-black transition-all active:scale-98 bg-gradient-to-r from-teal-700 to-emerald-700 hover:from-teal-800 hover:to-emerald-800 text-white shadow-md shadow-teal-700/20"
+                className="w-full flex items-center justify-center gap-2 min-h-[48px] py-3.5 px-4 rounded-2xl text-xs sm:text-sm font-black transition-all active:scale-98 bg-gradient-to-r from-teal-700 to-emerald-700 hover:from-teal-800 hover:to-emerald-800 text-white shadow-md shadow-teal-700/20"
               >
-                {mobileProDuration === "12" && <Sparkles className="size-3.5" />}
+                {proDuration === "12" && <span>👍</span>}
                 <span>{activeProPlan.primaryCta.text}</span>
-                <ArrowRight className="size-3.5" />
+                <ArrowRight className="size-4" />
               </Link>
 
               {activeProPlan.secondaryCta && (
                 <Link
                   href={activeProPlan.secondaryCta.href}
-                  className="w-full flex items-center justify-center min-h-[44px] py-2 text-xs font-bold text-teal-700 dark:text-teal-300 hover:underline transition-all"
+                  className="w-full flex items-center justify-center min-h-[44px] py-2 text-xs sm:text-sm font-bold text-teal-700 dark:text-teal-300 hover:underline transition-all"
                 >
                   <span>{activeProPlan.secondaryCta.text}</span>
                 </Link>
@@ -292,154 +297,22 @@ export function LandingPricing({ isLoggedIn = false }: LandingPricingProps) {
           </div>
         </div>
 
-        {/* DESKTOP VIEWPORT (hidden on mobile, visible on lg:): 4 Blocks Grid */}
-        <div className="hidden lg:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6 items-stretch">
-        {plans.map((p) => {
-          const isSelected = selectedPlan === p.id;
-          const is12 = p.id === "12";
-
-          return (
-            <div
-              key={p.id}
-              onClick={() => setSelectedPlan(p.id)}
-              className={cn(
-                "rounded-3xl p-5 sm:p-6 flex flex-col justify-between transition-all duration-200 cursor-pointer relative",
-                isSelected
-                  ? "border-2 border-teal-500 bg-gradient-to-b from-teal-500/10 via-card to-card shadow-xl shadow-teal-500/10 scale-[1.01]"
-                  : "border border-border/80 bg-card hover:border-teal-500/50 hover:shadow-md hover:bg-card/90"
-              )}
-            >
-              {/* Special Badge for 12 Bulan */}
-              {is12 && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-to-r from-teal-600 to-emerald-600 text-white text-[10px] font-black shadow-md flex items-center gap-1 whitespace-nowrap">
-                  <Sparkles className="size-3" />
-                  <span>PALING HEMAT & POPULER</span>
-                </div>
-              )}
-
-              <div>
-                {/* Card Sub-Header */}
-                <div className="flex items-center justify-between mb-3 mt-1">
-                  <span
-                    className={cn(
-                      "text-[10px] font-bold uppercase tracking-wider",
-                      isSelected ? "text-teal-700 dark:text-teal-300" : "text-muted-foreground"
-                    )}
-                  >
-                    {p.tag}
-                  </span>
-                  <span
-                    className={cn(
-                      "px-2 py-0.5 rounded-full text-[10px] font-bold",
-                      isSelected && is12
-                        ? "bg-teal-600 text-white"
-                        : "bg-muted text-muted-foreground"
-                    )}
-                  >
-                    {p.badge}
-                  </span>
-                </div>
-
-                {/* Plan Name */}
-                <h3 className="text-xl font-extrabold text-foreground flex items-center gap-1.5">
-                  <span>{p.name}</span>
-                  {p.crown && <span className="text-sm">👑</span>}
-                </h3>
-                <p className="text-[11px] text-muted-foreground mt-1 leading-snug">
-                  {p.description}
-                </p>
-
-                {/* Price */}
-                <div className="mt-5 mb-1">
-                  <span className="text-2xl sm:text-3xl font-black text-foreground">
-                    {p.price}
-                  </span>
-                  <span className="text-xs text-muted-foreground ml-1">{p.period}</span>
-                </div>
-
-                {/* Daily Cost Note */}
-                <div className="h-5 mb-4">
-                  {p.daily ? (
-                    <p
-                      className={cn(
-                        "text-[11px] font-bold leading-tight",
-                        isSelected ? "text-teal-600 dark:text-teal-400" : "text-muted-foreground"
-                      )}
-                    >
-                      {p.daily}
-                    </p>
-                  ) : (
-                    <span className="text-[11px] text-muted-foreground block">
-                      Tanpa biaya selamanya
-                    </span>
-                  )}
-                </div>
-
-                {/* Features List */}
-                <ul className="space-y-2.5 text-xs text-foreground/85 border-t border-border/60 pt-4">
-                  {p.features.map((f, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <Check
-                        className={cn(
-                          "size-3.5 shrink-0 mt-0.5",
-                          isSelected
-                            ? "text-teal-600 dark:text-teal-400"
-                            : "text-muted-foreground"
-                        )}
-                        strokeWidth={2.5}
-                      />
-                      <span className="leading-tight text-[11px]">{f}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="pt-6 space-y-2 mt-auto">
-                <Link
-                  href={p.primaryCta.href}
-                  className={cn(
-                    "w-full flex items-center justify-center gap-1.5 py-3 rounded-2xl text-xs font-black transition-all active:scale-98 shadow-xs",
-                    isSelected
-                      ? "bg-gradient-to-r from-teal-700 to-emerald-700 hover:from-teal-800 hover:to-emerald-800 text-white shadow-md shadow-teal-700/20"
-                      : "bg-muted/70 hover:bg-muted text-foreground border border-border/80"
-                  )}
-                >
-                  {is12 && <Sparkles className="size-3.5" />}
-                  <span>{p.primaryCta.text}</span>
-                  {isSelected && <ArrowRight className="size-3.5" />}
-                </Link>
-
-                {p.secondaryCta && (
-                  <Link
-                    href={p.secondaryCta.href}
-                    className="w-full flex items-center justify-center py-2 text-[11px] font-bold text-teal-700 dark:text-teal-300 hover:underline transition-all"
-                  >
-                    <span>{p.secondaryCta.text}</span>
-                  </Link>
-                )}
-              </div>
+        {/* Trust & Guarantee Callout */}
+        <div className="mt-10 p-5 rounded-3xl bg-muted/40 border border-border/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
+          <div className="flex items-center gap-3">
+            <div className="size-8 rounded-full bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+              <ShieldCheck className="size-4" />
             </div>
-          );
-        })}
-      </div>
-
-      {/* Trust & Guarantee Callout */}
-      <div className="mt-10 p-5 rounded-3xl bg-muted/40 border border-border/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
-        <div className="flex items-center gap-3">
-          <div className="size-8 rounded-full bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
-            <ShieldCheck className="size-4" />
+            <div>
+              <p className="font-bold text-foreground">Kemudahan Pembayaran QRIS Resmi</p>
+              <p>Mendukung BCA, Mandiri, BRI, BNI, GoPay, OVO, ShopeePay, Dana, & LinkAja.</p>
+            </div>
           </div>
-          <div>
-            <p className="font-bold text-foreground">Kemudahan Pembayaran QRIS Resmi</p>
-            <p>Mendukung BCA, Mandiri, BRI, BNI, GoPay, OVO, ShopeePay, Dana, & LinkAja.</p>
+          <div className="text-center sm:text-right shrink-0">
+            <p className="font-bold text-foreground">Tanpa Potongan Langganan Otomatis Liar</p>
+            <p>Kamu memegang kendali penuh kapan ingin memperpanjang.</p>
           </div>
         </div>
-        <div className="text-center sm:text-right shrink-0">
-          <p className="font-bold text-foreground">Tanpa Potongan Langganan Otomatis Liar</p>
-          <p>Kamu memegang kendali penuh kapan ingin memperpanjang.</p>
-        </div>
-      </div>
       </div>
     </section>
   );
