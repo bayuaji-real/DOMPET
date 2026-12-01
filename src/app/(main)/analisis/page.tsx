@@ -12,7 +12,7 @@ export default async function AnalisisPage() {
   // (sebelumnya dihitung dua kali: di server lalu di layar).
   return (
     <Gate feature="analisis" redirect>
-      <AnalisisClient initialData={emptyAnalyticsData("month")} />
+      <AnalisisClient initialData={emptyAnalyticsData("all")} />
     </Gate>
   );
 }

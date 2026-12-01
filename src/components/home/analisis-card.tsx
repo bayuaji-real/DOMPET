@@ -7,7 +7,7 @@ import { ResponsiveContainer, PieChart, Pie, Cell, AreaChart, Area, XAxis, Toolt
 import { useUnifiedHealth } from "@/lib/data/unified-health";
 import { formatRupiah } from "@/lib/utils";
 import type { AnalyticsData, CategoryExpense, DailyExpense, HealthStatus } from "@/types/analytics";
-import type { Transaction } from "@/lib/data/transactions";
+import { getTransactions, type Transaction } from "@/lib/data/transactions";
 import { getCategories, type Category } from "@/lib/data/categories";
 import { todayJakarta } from "@/lib/data/sample-mode";
 import { SavingsWalletAnalysis } from "@/components/tabungan/savings-wallet-analysis";
@@ -22,7 +22,7 @@ const STATUS: Record<HealthStatus, { label: string; cls: string }> = {
   belum: { label: "Belum ada data", cls: "bg-muted text-muted-foreground" },
 };
 
-/** Ringkasan garis besar analisis bulan ini. Detail lengkap ada di halaman Analisis. */
+/** Ringkasan garis besar analisis semua waktu. Detail lengkap dan pilihan periode ada di halaman Analisis. */
 /**
  * Donat ringan: ukuran tetap (tanpa ResponsiveContainer yang mengukur ulang terus), tanpa animasi,
  * dan dibungkus memo supaya tidak digambar ulang tiap kartu di Beranda berubah.
@@ -48,23 +48,26 @@ const DonutChart = React.memo(function DonutChart({ data }: { data: CategoryExpe
   );
 });
 
-/** Pemasukan vs pengeluaran per hari bulan ini (satu dompet atau semua dompet), untuk grafik tren arus kas. */
-function dailyCashflow(txs: Transaction[], walletId: string | null) {
+const MONTH_LABEL = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+/** Pemasukan vs pengeluaran per bulan (6 bulan terakhir) untuk satu dompet atau semua dompet, untuk grafik tren arus kas. */
+function monthlyFlow(txs: Transaction[], walletId: string | null) {
   const today = todayJakarta();
-  const lastDay = Number(today.slice(8, 10));
+  const y = Number(today.slice(0, 4));
+  const m = Number(today.slice(5, 7));
   const inc = new Map<string, number>();
   const exp = new Map<string, number>();
   for (const t of txs) {
     if (walletId && t.wallet_id !== walletId) continue;
-    const d = String(t.date).split("T")[0];
+    const key = String(t.date).slice(0, 7);
     const amt = Number(t.amount) || 0;
-    if (t.type === "income") inc.set(d, (inc.get(d) ?? 0) + amt);
-    else if (t.type === "expense") exp.set(d, (exp.get(d) ?? 0) + amt);
+    if (t.type === "income") inc.set(key, (inc.get(key) ?? 0) + amt);
+    else if (t.type === "expense") exp.set(key, (exp.get(key) ?? 0) + amt);
   }
-  return Array.from({ length: lastDay }, (_, i) => {
-    const day = String(i + 1).padStart(2, "0");
-    const date = `${today.slice(0, 7)}-${day}`;
-    return { day, masuk: inc.get(date) ?? 0, keluar: exp.get(date) ?? 0 };
+  return Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 - (5 - i), 1));
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    return { day: MONTH_LABEL[d.getUTCMonth()], masuk: inc.get(key) ?? 0, keluar: exp.get(key) ?? 0 };
   });
 }
 
@@ -74,18 +77,17 @@ interface AnalisisCardProps {
   walletName?: string;
   /** Dompet terpilih (lengkap). Bila dompet tabungan, tampil analisis tabungan, bukan analisis pengeluaran. */
   wallet?: WalletBalance | null;
-  /** Transaksi bulan ini; dipakai untuk menghitung ringkasan satu dompet. */
+  /** Tidak dipakai lagi: ringkasan memakai semua waktu, bukan bulan ini. Dibiarkan agar pemanggil lama tetap jalan. */
   monthTxs?: Transaction[];
 }
 
-/** Hitung ringkasan bulan ini untuk SATU dompet dari daftar transaksi. */
+/** Hitung ringkasan semua waktu untuk SATU dompet dari daftar transaksi. */
 function deriveForWallet(txs: Transaction[], walletId: string, cats: Category[]) {
   const mine = txs.filter((t) => t.wallet_id === walletId);
   let income = 0;
   let expense = 0;
   let saved = 0;
   const byCat = new Map<string, number>();
-  const byDay = new Map<string, number>();
   for (const t of mine) {
     const amt = Number(t.amount) || 0;
     if (t.type === "income") income += amt;
@@ -94,8 +96,6 @@ function deriveForWallet(txs: Transaction[], walletId: string, cats: Category[])
       expense += amt;
       const key = t.category_id ?? "lainnya";
       byCat.set(key, (byCat.get(key) ?? 0) + amt);
-      const d = String(t.date).split("T")[0];
-      byDay.set(d, (byDay.get(d) ?? 0) + amt);
     }
   }
   const categories: CategoryExpense[] = [...byCat.entries()]
@@ -110,13 +110,7 @@ function deriveForWallet(txs: Transaction[], walletId: string, cats: Category[])
       };
     })
     .sort((a, b) => b.nominal - a.nominal);
-  const today = todayJakarta();
-  const lastDay = Number(today.slice(8, 10));
-  const dailyExpenses: DailyExpense[] = Array.from({ length: lastDay }, (_, i) => {
-    const day = String(i + 1).padStart(2, "0");
-    const date = `${today.slice(0, 7)}-${day}`;
-    return { date, day, amount: byDay.get(date) ?? 0 };
-  });
+  const dailyExpenses: DailyExpense[] = [];
   return {
     totalIncome: income,
     totalExpense: expense,
@@ -126,12 +120,23 @@ function deriveForWallet(txs: Transaction[], walletId: string, cats: Category[])
   };
 }
 
-export function AnalisisCard({ walletId = null, walletName, wallet = null, monthTxs = [] }: AnalisisCardProps = {}) {
+export function AnalisisCard({ walletId = null, walletName, wallet = null }: AnalisisCardProps = {}) {
   const [allCategories, setAllCategories] = React.useState<Category[]>([]);
   const [data, setData] = React.useState<AnalyticsData | null>(null);
   const [failed, setFailed] = React.useState(false);
   const [hide, setHide] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
+  // Semua transaksi dompet terpilih (semua waktu), hanya dimuat saat satu dompet dipilih.
+  const [walletTxs, setWalletTxs] = React.useState<Transaction[]>([]);
+
+  React.useEffect(() => {
+    if (!walletId) { setWalletTxs([]); return; }
+    let cancelled = false;
+    const load = () => { getTransactions({ walletId }).then((r) => { if (!cancelled) setWalletTxs(r); }).catch(() => {}); };
+    load();
+    window.addEventListener("transaction_created", load);
+    return () => { cancelled = true; window.removeEventListener("transaction_created", load); };
+  }, [walletId]);
 
   React.useEffect(() => {
     getCategories().then(setAllCategories).catch(() => {});
@@ -145,7 +150,7 @@ export function AnalisisCard({ walletId = null, walletName, wallet = null, month
     } catch {}
     const load = async () => {
       try {
-        const res = await fetch("/api/analytics?period=month");
+        const res = await fetch("/api/analytics?period=all");
         const json = await res.json();
         if (cancelled) return;
         if (json.success && json.data) {
@@ -167,8 +172,8 @@ export function AnalisisCard({ walletId = null, walletName, wallet = null, month
   const money = (n: number) => (hide ? "••••••" : formatRupiah(n, { absolute: true }));
   const filtering = !!walletId;
   const derived = React.useMemo(
-    () => (walletId ? deriveForWallet(monthTxs, walletId, allCategories) : null),
-    [walletId, monthTxs, allCategories],
+    () => (walletId ? deriveForWallet(walletTxs, walletId, allCategories) : null),
+    [walletId, walletTxs, allCategories],
   );
   const s = filtering ? derived ?? undefined : data?.summary;
   const categories = filtering ? derived?.categories ?? [] : data?.categories ?? [];
@@ -177,7 +182,11 @@ export function AnalisisCard({ walletId = null, walletName, wallet = null, month
   const unifiedHealth = useUnifiedHealth(data?.financialHealth);
   const health = filtering ? undefined : unifiedHealth;
   // Jam sekarang hanya boleh dibaca di perangkat (bukan saat halaman dibangun di server), jadi tunggu mounted.
-  const cashflow = React.useMemo(() => (mounted ? dailyCashflow(monthTxs, walletId ?? null) : []), [mounted, monthTxs, walletId]);
+  const cashflow = React.useMemo(() => {
+    if (!mounted) return [];
+    if (filtering) return monthlyFlow(walletTxs, walletId ?? null);
+    return (data?.monthlyCashflow ?? []).map((m) => ({ day: m.label, masuk: m.income, keluar: m.expense }));
+  }, [mounted, filtering, walletTxs, walletId, data]);
   const hasFlow = cashflow.some((d) => d.masuk > 0 || d.keluar > 0);
   const top = categories[0];
   const hasData = !!s && (s.totalIncome > 0 || s.totalExpense > 0);
@@ -208,7 +217,7 @@ export function AnalisisCard({ walletId = null, walletName, wallet = null, month
               Analisis Keuangan
             </h3>
             <p className="text-[11px] text-muted-foreground">
-              {data?.period.label ?? "Bulan ini"} · {filtering ? walletName ?? "Satu dompet" : "Semua dompet"}
+              {data?.period.label ?? "Semua Waktu"} · {filtering ? walletName ?? "Satu dompet" : "Semua dompet"}
             </p>
           </div>
         </div>
@@ -247,7 +256,7 @@ export function AnalisisCard({ walletId = null, walletName, wallet = null, month
               {cashflow.length > 1 && hasFlow && (
                 <div>
                   <div className="mb-1 flex items-center justify-between">
-                    <p className="text-[10px] font-semibold text-muted-foreground">Tren arus kas bulan ini</p>
+                    <p className="text-[10px] font-semibold text-muted-foreground">Tren arus kas 6 bulan terakhir</p>
                     <div className="flex items-center gap-2.5 text-[10px] font-semibold">
                       <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                         <span className="h-2 w-2 rounded-full bg-emerald-500" /> Masuk
@@ -274,7 +283,7 @@ export function AnalisisCard({ walletId = null, walletName, wallet = null, month
                           <XAxis dataKey="day" stroke="#71717a" fontSize={9} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={18} />
                           <Tooltip
                             formatter={(v, name) => [money(Number(v)), name === "masuk" ? "Masuk" : "Keluar"]}
-                            labelFormatter={(l) => `Tgl ${l}`}
+                            labelFormatter={(l) => `${l}`}
                             contentStyle={{ borderRadius: 12, fontSize: 11, border: "none", background: "rgba(24,24,27,0.95)", color: "#fff" }}
                           />
                           <Area type="monotone" dataKey="masuk" stroke="#22c55e" strokeWidth={2} fill="url(#homeIncome)" isAnimationActive={false} />
@@ -307,7 +316,7 @@ export function AnalisisCard({ walletId = null, walletName, wallet = null, month
             </>
           ) : (
             <p className="rounded-3xl border border-dashed border-emerald-400/50 bg-emerald-400/5 p-3 text-center text-xs text-muted-foreground">
-              {filtering ? "Dompet ini belum punya transaksi bulan ini." : "Belum ada transaksi bulan ini. Catat transaksi pertamamu untuk melihat ringkasan."}
+              {filtering ? "Dompet ini belum punya transaksi." : "Belum ada transaksi. Catat transaksi pertamamu untuk melihat ringkasan."}
             </p>
           )}
         </>

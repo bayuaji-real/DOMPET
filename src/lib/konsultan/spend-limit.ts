@@ -77,18 +77,57 @@ export function splitLimit(limit: Pick<Limit, "period" | "amount">, today: strin
   };
 }
 
+/** Paling banyak separuh jatah harian yang boleh terpotong oleh cicilan utang batas dalam SATU hari. */
+export const DEBT_MAX_CUT_PCT = 0.5;
+/** Utang batas dicicil rata selama seminggu. Sisa di atas kemampuan cicil seminggu dihapus (bukan utang sungguhan). */
+export const DEBT_MAX_DAYS = 7;
+/** Potongan cicilan dibulatkan ke atas ke kelipatan ini supaya angkanya tidak nanggung (mis. 2.857 jadi 3.000). */
+export const DEBT_ROUND = 1_000;
+
+const ceilTo = (v: number, unit: number) => Math.ceil(v / unit) * unit;
+/** Potongan terbesar per hari: separuh jatah, dibulatkan turun ke kelipatan Rp1.000 (jatah kecil: separuhnya saja). */
+export const debtCutCap = (allowance: number): number => {
+  const half = allowance * DEBT_MAX_CUT_PCT;
+  return half >= DEBT_ROUND ? Math.floor(half / DEBT_ROUND) * DEBT_ROUND : Math.round(half);
+};
+/** Utang terbesar yang masih dihitung: seminggu penuh dicicil dengan potongan terbesar. Selebihnya dihapus. */
+export const debtCeilingOf = (allowance: number): number => debtCutCap(allowance) * DEBT_MAX_DAYS;
+/**
+ * Cicilan per hari untuk satu utang: kalau utang tidak lebih dari separuh jatah, lunas sekaligus besok.
+ * Kalau lebih, dicicil rata selama seminggu, dibulatkan ke atas ke kelipatan Rp1.000, paling banyak separuh jatah per hari.
+ */
+export const debtInstallment = (debt: number, allowance: number): number => {
+  const cap = debtCutCap(allowance);
+  if (debt <= cap) return Math.max(0, debt);
+  return Math.min(ceilTo(debt / DEBT_MAX_DAYS, DEBT_ROUND), cap);
+};
+
+/** Satu hari: potongan cicilan, utang sesudahnya, dan cicilan per hari yang berlaku untuk hari berikutnya. */
+function debtStep(debt: number, inst: number, spent: number, allowance: number) {
+  const cut = Math.min(debt, inst);
+  const raw = Math.max(0, debt + spent - allowance);
+  const next = Math.min(debtCeilingOf(allowance), raw);
+  // Belanja melebihi jatah yang tersisa (utang naik dari jadwal): jadwal seminggu dimulai ulang dari utang baru.
+  const nextInst = next === 0 ? 0 : raw > debt - cut ? debtInstallment(next, allowance) : inst;
+  return { cut, next, nextInst };
+}
+
 export type DebtView = {
-  /** Utang batas yang terbawa MASUK hari ini (dari hari-hari sebelumnya). */
+  /** Utang batas yang terbawa MASUK hari ini (dari hari-hari sebelumnya), sudah dibatasi seminggu cicilan. */
   debtIn: number;
   /** Jatah harian penuh hari ini. */
   allowance: number;
-  /** Jatah yang masih boleh dipakai hari ini setelah dipotong utang (tidak pernah negatif). */
+  /** Bagian jatah hari ini yang dipotong untuk cicilan utang (paling banyak separuh jatah). */
+  cut: number;
+  /** Jatah yang masih boleh dipakai hari ini setelah dipotong cicilan utang (tidak pernah di bawah separuh jatah). */
   available: number;
   spentToday: number;
   /** Sisa jatah hari ini (negatif = lebih). */
   remainingToday: number;
   /** Utang batas bila hari ini ditutup dengan pengeluaran sekarang. */
   debtAfterToday: number;
+  /** Perkiraan jatah besok setelah dipotong cicilan, bila hari ini ditutup dengan pengeluaran sekarang. */
+  tomorrowAvailable: number;
   /** Paling cepat berapa hari lagi lunas bila tidak belanja sama sekali (null = sudah lunas). */
   daysToClear: number | null;
 };
@@ -96,20 +135,29 @@ export type DebtView = {
 /**
  * Hitung utang batas dari `startDate` sampai kemarin: tiap hari utang = max(0, utang kemarin + pengeluaran - jatah).
  * Hari hemat melunasi utang; tidak ada saldo lebih yang disimpan.
+ * Cicilan: utang yang lebih dari separuh jatah dipotong rata selama seminggu (kelipatan Rp1.000, paling banyak separuh jatah
+ * per hari). Utang paling banyak seminggu potongan terbesar; kelebihannya dihapus supaya satu hari boros tidak menghantui.
  */
 export function debtView(limit: Pick<Limit, "period" | "amount">, txs: Tx[], startDate: string, today: string): DebtView {
   const spentOn = new Map<string, number>();
   for (const t of txs) if (t.type === "expense") spentOn.set(t.date, (spentOn.get(t.date) ?? 0) + Number(t.amount));
   let debt = 0;
+  let inst = 0;
   for (let d = startDate; d < today; d = addDays(d, 1)) {
-    debt = Math.max(0, debt + (spentOn.get(d) ?? 0) - dailyAllowance(limit, d));
+    const st = debtStep(debt, inst, spentOn.get(d) ?? 0, dailyAllowance(limit, d));
+    debt = st.next;
+    inst = st.nextInst;
   }
   const allowance = dailyAllowance(limit, today);
   const spentToday = spentOn.get(today) ?? 0;
-  const debtAfterToday = Math.max(0, debt + spentToday - allowance);
+  const today_ = debtStep(debt, inst, spentToday, allowance);
+  const cut = today_.cut;
+  const available = allowance - cut;
+  const debtAfterToday = today_.next;
+  const tomorrowAvailable = allowance - Math.min(debtAfterToday, today_.nextInst);
   // Patokan paling cepat: berapa hari utang lunas bila pengguna tidak belanja sama sekali (bukan tebakan kebiasaan).
   const daysToClear = debtAfterToday === 0 ? null : Math.ceil(debtAfterToday / Math.max(allowance, 1));
-  return { debtIn: debt, allowance, available: Math.max(0, allowance - debt), spentToday, remainingToday: allowance - debt - spentToday, debtAfterToday, daysToClear };
+  return { debtIn: debt, allowance, cut, available, spentToday, remainingToday: available - spentToday, debtAfterToday, tomorrowAvailable, daysToClear };
 }
 
 /** Status tiga periode untuk batas utama (semua pengeluaran), siap ditampilkan. */
@@ -121,7 +169,7 @@ export function masterStatuses(limit: Limit, txs: Tx[], today: string): Record<P
 
 /**
  * Ukuran "terpakai" untuk batas utama HARI INI, dipakai sama persis di Beranda dan halaman Batas Pengeluaran.
- * Pembagi = jatah setelah dipotong utang batas. Jatah 0 karena utang dihitung 100% (lewat).
+ * Pembagi = jatah setelah dipotong cicilan utang batas (paling banyak separuh jatah).
  */
 export function dailyGauge(d: DebtView, warnPct: number): { pct: number; level: Level; cap: number; spent: number; over: boolean } {
   const cap = d.available, spent = d.spentToday;
@@ -140,7 +188,7 @@ export function masterDailyStatus(limit: Limit, d: DebtView, today: string): Sta
 export function masterMessage(name: string, d: DebtView, warnPct: number, fmt: (n: number) => string): string | null {
   const g = dailyGauge(d, warnPct);
   if (g.level === "aman") return null;
-  const cut = d.debtIn > 0 ? ` (jatah ${fmt(d.allowance)} sudah dipotong hutang batas ${fmt(d.debtIn)})` : "";
+  const cut = d.cut > 0 ? ` (jatah ${fmt(d.allowance)} sudah dipotong cicilan utang batas ${fmt(d.cut)})` : "";
   if (g.level === "lewat") return `Batas "${name}" terlewati hari ini: terpakai ${fmt(g.spent)} dari jatah ${fmt(g.cap)}${cut}${g.over ? `, lebih ${fmt(g.spent - g.cap)}` : ""}.`;
   return `Batas "${name}" hampir habis hari ini: terpakai ${fmt(g.spent)} dari jatah ${fmt(g.cap)}${cut}, sisa ${fmt(g.cap - g.spent)}.`;
 }

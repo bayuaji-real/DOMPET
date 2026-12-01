@@ -15,10 +15,32 @@ interface LandingClientProps {
   isLoggedIn?: boolean;
 }
 
+/** Apakah halaman dibuka dari aplikasi yang terpasang di layar utama (bukan tab browser biasa). */
+function isInstalledApp(): boolean {
+  try {
+    return (
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.matchMedia("(display-mode: fullscreen)").matches ||
+      window.matchMedia("(display-mode: minimal-ui)").matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function LandingClient({ isLoggedIn: initialIsLoggedIn = false }: LandingClientProps) {
   const [isLoggedIn, setIsLoggedIn] = React.useState(initialIsLoggedIn);
 
   React.useEffect(() => {
+    // Aplikasi terpasang (termasuk yang dipasang sebelum start_url diubah) tidak perlu halaman iklan:
+    // langsung ke halaman masuk (yang sudah login otomatis diteruskan ke Beranda oleh middleware).
+    // Kecuali kalau dibuka sengaja dari tautan di dalam aplikasi (mis. "Lihat Fitur" di halaman masuk).
+    const fromInside = !!document.referrer && document.referrer.startsWith(window.location.origin);
+    if (isInstalledApp() && !fromInside) {
+      window.location.replace("/login");
+      return;
+    }
     // Beri tahu splash screen bahwa landing page sudah siap dimuat
     window.dispatchEvent(new Event("dompet_ready"));
 

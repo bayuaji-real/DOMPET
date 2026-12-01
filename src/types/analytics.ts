@@ -1,4 +1,4 @@
-export type AnalyticsPeriod = "week" | "month" | "last_month" | "3months" | "custom";
+export type AnalyticsPeriod = "all" | "week" | "month" | "last_month" | "3months" | "custom";
 
 export interface AnalyticsSummary {
   totalIncome: number;

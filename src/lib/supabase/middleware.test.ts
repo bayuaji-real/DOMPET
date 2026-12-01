@@ -31,6 +31,14 @@ describe("Middleware Redirects", () => {
     expect(res.headers.get("location")).toBe("https://getdompetku.my.id/landing");
   });
 
+  it("sends unauthenticated visitors opening the installed app ('/?source=pwa') to '/login', not the landing page", async () => {
+    const req = new NextRequest("https://getdompetku.my.id/?source=pwa");
+    const res = await updateSession(req);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("https://getdompetku.my.id/login");
+  });
+
   it("redirects '/login/landing' directly to '/landing' to prevent 404s", async () => {
     const req = new NextRequest("https://getdompetku.my.id/login/landing");
     const res = await updateSession(req);

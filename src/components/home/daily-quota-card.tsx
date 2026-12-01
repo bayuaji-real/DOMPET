@@ -37,7 +37,7 @@ function levelOf(spent: number, cap: number, debtIn: number, warn: number): { pc
 
 function captionOf(spent: number, cap: number, d: DebtView | null): string {
   const base = `${n(spent)}/${n(cap)}`;
-  return d && d.debtAfterToday > 0 ? `${base} (besok jatah ${n(Math.max(0, d.allowance - d.debtAfterToday))})` : base;
+  return d && d.debtAfterToday > 0 ? `${base} (besok jatah ${n(d.tomorrowAvailable)})` : base;
 }
 
 function buildItems(all: HomeLimits): Item[] {
@@ -115,7 +115,7 @@ export function DailyQuotaCard() {
   const sel = items.find((i) => i.id === pick) ?? items[0];
   const hutang = sel.debt ? sel.debt.debtAfterToday : 0;
   const over = sel.spent > sel.cap;
-  const besok = sel.debt && hutang > 0 ? Math.max(0, sel.debt.allowance - hutang) : null;
+  const besok = sel.debt && hutang > 0 ? sel.debt.tomorrowAvailable : null;
 
   return (
     <section aria-labelledby="ringkas-batas" className="space-y-3 rounded-3xl border border-border/70 bg-card p-4 shadow-sm">
@@ -170,7 +170,7 @@ export function DailyQuotaCard() {
         <div className="space-y-2 rounded-2xl bg-muted/40 p-3 text-xs">
           <p className="text-muted-foreground">Batas {rp(sel.amount)} {PERIOD_TEXT[sel.period]}{sel.isMaster ? " untuk semua pengeluaran" : ""}.</p>
           <p className={`font-semibold ${TEXT[sel.level]}`}>{sel.spent > sel.cap ? `Lebih ${rp(sel.spent - sel.cap)}` : `Sisa ${rp(sel.cap - sel.spent)}`} dari jatah{sel.period === "harian" || sel.isMaster ? " hari ini" : ""}.</p>
-          {sel.debt && sel.debt.debtIn > 0 && <p className="text-muted-foreground">Jatah {rp(sel.debt.allowance)} dipotong hutang {rp(sel.debt.debtIn)} dari hari sebelumnya.</p>}
+          {sel.debt && sel.debt.cut > 0 && <p className="text-muted-foreground">Jatah {rp(sel.debt.allowance)} dipotong {rp(sel.debt.cut)} untuk cicilan hutang batas (sisa hutang {rp(sel.debt.debtIn)}).</p>}
           {sel.isMaster && (() => { const a = splitLimit({ period: sel.period, amount: sel.amount }, todayJakarta()); return <p className="text-muted-foreground">Otomatis: {rp(a.harian)} per hari · {rp(a.mingguan)} per minggu · {rp(a.bulanan)} per bulan</p>; })()}
           {sel.isMaster && [sel.weekly, sel.monthly].map((w, idx) => w && (
             <div key={idx} className="space-y-0.5">
@@ -178,7 +178,7 @@ export function DailyQuotaCard() {
               <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full ${BAR[w.level]}`} style={{ width: `${Math.min(100, w.pct)}%` }} /></div>
             </div>
           ))}
-          {hutang > 0 && <p className="rounded-lg bg-amber-500/10 p-2 font-semibold text-amber-800 dark:text-amber-300">🧾 Hutang batas {rp(hutang)}: dipotong dari jatah besok sampai lunas. Ini bukan hutang sungguhan, hanya pengingat dari batas yang kamu buat sendiri.</p>}
+          {hutang > 0 && <p className="rounded-lg bg-amber-500/10 p-2 font-semibold text-amber-800 dark:text-amber-300">🧾 Hutang batas {rp(hutang)}: dicicil rata lewat jatah harian selama seminggu (kelipatan Rp1.000, paling banyak separuh jatah per hari). Ini bukan hutang sungguhan, hanya pengingat dari batas yang kamu buat sendiri.</p>}
           <Link href="/batas-pengeluaran" className="block rounded-xl border border-border/70 py-1.5 text-center text-[11px] font-bold">Atur batas</Link>
         </div>
       )}

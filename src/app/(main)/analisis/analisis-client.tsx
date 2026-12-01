@@ -64,7 +64,7 @@ interface AnalisisClientProps {
 export function AnalisisClient({ initialData }: AnalisisClientProps) {
   const [isMounted, setIsMounted] = React.useState(false);
   const [period, setPeriod] = React.useState<AnalyticsPeriod>(
-    initialData.period.type || "month"
+    initialData.period.type || "all"
   );
   const [rawData, setData] = React.useState<AnalyticsData>(initialData);
   const unifiedHealth = useUnifiedHealth(rawData.financialHealth);
@@ -129,7 +129,7 @@ export function AnalisisClient({ initialData }: AnalisisClientProps) {
 
   // Data awal dari server tidak membawa sesi login pengguna: selalu muat ulang data asli saat halaman dibuka
   React.useEffect(() => {
-    fetchData(initialData.period.type || "month");
+    fetchData(initialData.period.type || "all");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -206,6 +206,7 @@ export function AnalisisClient({ initialData }: AnalisisClientProps) {
   };
 
   const periodOptions: { id: AnalyticsPeriod; label: string }[] = [
+    { id: "all", label: "Semua" },
     { id: "week", label: "Minggu Ini" },
     { id: "month", label: "Bulan Ini" },
     { id: "last_month", label: "Bulan Lalu" },
@@ -726,10 +727,16 @@ export function AnalisisClient({ initialData }: AnalisisClientProps) {
         </div>
 
         {/* 5B. Anggaran per Kategori (Batas Bulanan & Alert 80%/100%) */}
-        <BudgetCard
-          categories={data.categories}
-          monthLabel={data.period.label}
-        />
+        {data.period.type === "all" ? (
+          <div className="rounded-3xl border border-dashed border-border/70 bg-card p-4 text-center text-[11px] text-muted-foreground">
+            Anggaran per kategori dihitung per bulan. Pilih <b className="text-foreground">Bulan Ini</b> di atas untuk melihatnya.
+          </div>
+        ) : (
+          <BudgetCard
+            categories={data.categories}
+            monthLabel={data.period.label}
+          />
+        )}
 
         {/* 6. Bar Chart Tren Arus Kas 6 Bulan (Pemasukan vs Pengeluaran) */}
         <div className="rounded-3xl border border-border/70 bg-card p-4 shadow-sm space-y-3.5">

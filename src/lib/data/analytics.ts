@@ -364,6 +364,14 @@ export function resolveDateRange(
   const formatDate = (d: Date) =>
     `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
+  // Semua waktu: dari transaksi paling awal (dikirim lewat customStart) sampai hari ini.
+  if (period === "all") {
+    const todayStr = formatDate(now);
+    const start = customStart && customStart <= todayStr ? customStart : todayStr;
+    const days = Math.max(1, Math.round((new Date(`${todayStr}T12:00:00`).getTime() - new Date(`${start}T12:00:00`).getTime()) / (1000 * 60 * 60 * 24)) + 1);
+    return { startDate: start, endDate: todayStr, label: "Semua Waktu", daysCount: days };
+  }
+
   if (period === "custom" && customStart && customEnd) {
     const s = new Date(customStart);
     const e = new Date(customEnd);
@@ -488,13 +496,24 @@ export async function getAnalyticsData(
   options: GetAnalyticsOptions = {}
 ): Promise<AnalyticsData> {
   const period = options.period || "month";
+  const supabase = await getSupabase();
+
+  // Semua waktu: mulai dari tanggal transaksi pertama pengguna (bukan tanggal tebakan).
+  let allStart: string | undefined;
+  if (period === "all") {
+    try {
+      const { data: first } = await supabase.from("transactions").select("date").order("date", { ascending: true }).limit(1);
+      const d = first?.[0]?.date;
+      if (d) allStart = String(d).split("T")[0];
+    } catch {
+      /* tanpa transaksi / gagal baca: rentang jatuh ke hari ini saja */
+    }
+  }
   const { startDate, endDate, label, daysCount } = resolveDateRange(
     period,
-    options.startDate,
+    period === "all" ? allStart : options.startDate,
     options.endDate
   );
-
-  const supabase = await getSupabase();
 
   // 1. Coba panggil RPC PostgreSQL Supabase `get_financial_analytics` dengan batas waktu 1.5 detik
   try {

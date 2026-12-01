@@ -74,17 +74,51 @@ describe("utang batas", () => {
     const v = debtView(L, [tx({ date: "2026-11-22", amount: 40_000 })], "2026-11-22", "2026-11-24");
     expect(v.debtIn).toBe(0); expect(v.available).toBe(50_000); expect(v.daysToClear).toBeNull();
   });
-  it("lebih 35rb kemarin -> jatah hari ini 15rb", () => {
+  it("lebih 35rb kemarin (lebih dari separuh jatah): dicicil rata seminggu, 5rb per hari, bukan 35rb sekaligus", () => {
     const v = debtView(L, [tx({ date: "2026-11-23", amount: 85_000 })], "2026-11-23", "2026-11-24");
-    expect(v.debtIn).toBe(35_000); expect(v.available).toBe(15_000); expect(v.remainingToday).toBe(15_000);
+    expect(v.debtIn).toBe(35_000); expect(v.cut).toBe(5_000); expect(v.available).toBe(45_000); expect(v.remainingToday).toBe(45_000);
   });
-  it("hari ini belanja 10rb dari jatah 15rb: utang lunas, sisa 5rb", () => {
+  it("cicilan dibulatkan ke atas ke kelipatan 1.000: utang 20rb dari jatah 20rb -> 3.000 per hari, bukan 2.857", () => {
+    const A = { period: "harian" as const, amount: 20_000 };
+    const v = debtView(A, [tx({ date: "2026-11-23", amount: 40_000 })], "2026-11-23", "2026-11-24");
+    expect(v.debtIn).toBe(20_000); expect(v.cut).toBe(3_000); expect(v.available).toBe(17_000);
+  });
+  it("utang 20rb dicicil habis tepat dalam 7 hari bila belanja pas jatah yang tersisa (hari ke-7 cuma 2rb)", () => {
+    const A = { period: "harian" as const, amount: 20_000 };
+    const txs: Tx[] = [tx({ date: "2026-11-01", amount: 40_000 })];
+    const cuts: number[] = [];
+    let debt = 20_000;
+    for (let i = 2; i <= 8; i++) {
+      const date = `2026-11-0${i}`;
+      const v = debtView(A, [...txs], "2026-11-01", date);
+      cuts.push(v.cut); expect(v.debtIn).toBe(debt);
+      txs.push(tx({ date, amount: v.available })); debt -= v.cut;
+    }
+    expect(cuts).toEqual([3_000, 3_000, 3_000, 3_000, 3_000, 3_000, 2_000]);
+    expect(debt).toBe(0);
+  });
+  it("utang kecil (tidak lebih dari separuh jatah) lunas sekaligus di hari berikutnya", () => {
+    const v = debtView(L, [tx({ date: "2026-11-23", amount: 60_000 })], "2026-11-23", "2026-11-24");
+    expect(v.debtIn).toBe(10_000); expect(v.cut).toBe(10_000); expect(v.available).toBe(40_000);
+  });
+  it("hari ini belanja 10rb dari jatah 45rb: utang lunas, sisa 35rb", () => {
     const v = debtView(L, [tx({ date: "2026-11-23", amount: 85_000 }), tx({ date: "2026-11-24", amount: 10_000 })], "2026-11-23", "2026-11-24");
-    expect(v.remainingToday).toBe(5_000); expect(v.debtAfterToday).toBe(0);
+    expect(v.remainingToday).toBe(35_000); expect(v.debtAfterToday).toBe(0);
   });
-  it("lebih besar dari sehari penuh: dicicil lintas hari (120rb -> utang 70rb, jatah 0)", () => {
-    const v = debtView(L, [tx({ date: "2026-11-23", amount: 120_000 })], "2026-11-23", "2026-11-24");
-    expect(v.debtIn).toBe(70_000); expect(v.available).toBe(0); expect(v.debtAfterToday).toBe(70_000 - 50_000 + 0); expect(v.daysToClear).toBe(1);
+  it("belanja pas jatah yang tersisa: jadwal cicilan tetap, jatah besok sama", () => {
+    const v = debtView(L, [tx({ date: "2026-11-23", amount: 120_000 }), tx({ date: "2026-11-24", amount: 40_000 })], "2026-11-23", "2026-11-24");
+    expect(v.debtIn).toBe(70_000); expect(v.cut).toBe(10_000); expect(v.available).toBe(40_000); expect(v.debtAfterToday).toBe(60_000); expect(v.tomorrowAvailable).toBe(40_000);
+  });
+  it("kelebihan besar: dibatasi seminggu cicilan (separuh jatah x 7 = 175rb), cicilan 25rb per hari, sisanya dihapus", () => {
+    const v = debtView(L, [tx({ date: "2026-11-23", amount: 400_000 })], "2026-11-23", "2026-11-24");
+    expect(v.debtIn).toBe(175_000); expect(v.cut).toBe(25_000); expect(v.available).toBe(25_000);
+  });
+  it("utang besar lunas dalam 7 hari bila belanja pas jatah", () => {
+    const txs: Tx[] = [tx({ date: "2026-11-01", amount: 400_000 })];
+    for (let i = 2; i <= 7; i++) txs.push(tx({ date: `2026-11-0${i}`, amount: 25_000 }));
+    const v = debtView(L, txs, "2026-11-01", "2026-11-08");
+    expect(v.debtIn).toBe(25_000); expect(v.available).toBe(25_000);
+    expect(debtView(L, [...txs, tx({ date: "2026-11-08", amount: 25_000 })], "2026-11-01", "2026-11-09").debtIn).toBe(0);
   });
   it("hari hemat melunasi utang bertahap, tidak pernah negatif", () => {
     const v = debtView(L, [tx({ date: "2026-11-21", amount: 120_000 }), tx({ date: "2026-11-22", amount: 10_000 })], "2026-11-21", "2026-11-24");
@@ -97,10 +131,10 @@ describe("utang batas", () => {
 });
 
 describe("dailyGauge (Beranda dan halaman Batas harus sama)", () => {
-  it("utang menghabiskan jatah: 100% lewat walau belum belanja hari ini", () => {
+  it("utang besar dicicil rata: belum belanja = 0% terpakai, jatah 42rb (cicilan 8rb)", () => {
     const d = debtView({ period: "harian", amount: 50_000 }, [{ type: "expense", amount: 100_000, date: "2026-11-24", category_id: null }], "2026-11-24", "2026-11-25");
-    expect(d.available).toBe(0);
-    expect(dailyGauge(d, 80)).toMatchObject({ pct: 100, level: "lewat", cap: 0, spent: 0 });
+    expect(d.available).toBe(42_000);
+    expect(dailyGauge(d, 80)).toMatchObject({ pct: 0, level: "aman", cap: 42_000, spent: 0 });
   });
   it("tanpa utang: persen biasa", () => {
     const d = debtView({ period: "harian", amount: 50_000 }, [{ type: "expense", amount: 10_000, date: "2026-11-25", category_id: null }], "2026-11-25", "2026-11-25");

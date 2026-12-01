@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Dompetku - Keuangan Pribadi",
     short_name: "Dompetku",
     description: "Catatan keuangan pribadi simpel dan cerdas untuk HP",
-    start_url: "/",
+    start_url: "/?source=pwa",
     display: "fullscreen",
     background_color: "#ffffff",
     theme_color: "#0d9488",

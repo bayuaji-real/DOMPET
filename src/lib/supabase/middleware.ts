@@ -96,10 +96,14 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Jika pengunjung belum login dan membuka root domain (/) -> arahkan otomatis ke landing page
+  // Jika pengunjung belum login dan membuka root domain (/) -> arahkan otomatis ke landing page.
+  // Pengecualian: aplikasi yang terpasang di HP (start_url memakai ?source=pwa) tidak perlu iklan produk,
+  // jadi yang belum login langsung ke halaman masuk.
   if (!user && pathname === "/" && !hasDevBypass) {
     const url = request.nextUrl.clone();
-    url.pathname = "/landing";
+    const fromApp = url.searchParams.get("source") === "pwa";
+    url.pathname = fromApp ? "/login" : "/landing";
+    url.search = "";
     return NextResponse.redirect(url);
   }
 

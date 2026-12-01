@@ -12,6 +12,20 @@ describe("Analytics Unit Tests", () => {
   });
 
   describe("resolveDateRange", () => {
+    it("all: dari transaksi pertama sampai hari ini, bukan per bulan", () => {
+      const range = resolveDateRange("all", "2026-09-15");
+      expect(range.startDate).toBe("2026-09-15");
+      expect(range.endDate).toBe("2026-11-20");
+      expect(range.label).toBe("Semua Waktu");
+      expect(range.daysCount).toBe(67);
+    });
+
+    it("all tanpa transaksi: rentang hari ini saja", () => {
+      const range = resolveDateRange("all");
+      expect(range.startDate).toBe("2026-11-20");
+      expect(range.daysCount).toBe(1);
+    });
+
     it("menghitung rentang bulan ini (November 2026)", () => {
       const range = resolveDateRange("month");
       expect(range.startDate).toBe("2026-11-01");
