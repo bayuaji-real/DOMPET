@@ -24,6 +24,9 @@ import {
 import { MORE_ACTIVE_PREFIXES } from "@/lib/nav-items";
 import { useEntitlement } from "@/hooks/use-entitlement";
 import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
+import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
+import { isIOSDevice } from "@/lib/device";
+import { mergeTranscriptParts } from "@/lib/voice/merge-transcript";
 import { sisaLabel } from "@/lib/plans";
 import { cn, parseRupiahInput, formatRupiah } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -102,6 +105,18 @@ export function BottomNav() {
   const finishRef = React.useRef<(process: boolean, message?: string) => void>(() => undefined);
   // Popup ketik manual (latar buram)
   const [isManualOpen, setIsManualOpen] = React.useState(false);
+  // iOS: popup ketik naik setinggi keyboard supaya isian tidak tertutup
+  const manualKeyboardInset = useKeyboardInset(isManualOpen);
+
+  // Ikon kamera: di iPhone langsung buka menu foto bawaan iOS (Perpustakaan Foto / Ambil Foto / Pilih File),
+  // tanpa lembar "Pindai Struk" dulu, karena menu iOS sudah punya dua pilihan itu. Android tetap lewat lembar.
+  const openReceiptPicker = () => {
+    if (isIOSDevice()) {
+      galleryInputRef.current?.click();
+      return;
+    }
+    setIsPhotoSourceOpen(true);
+  };
 
   // Sisa Gratis penggunaan AI Ruby diperbarui setelah foto/suara selesai diproses.
   React.useEffect(() => {
@@ -298,9 +313,14 @@ export function BottomNav() {
         recognition.lang = "id-ID";
         recognition.continuous = true;
         recognition.interimResults = true;
+        // Teks dari sesi pengenalan sebelumnya (browser HP menghentikan lalu kita sambung lagi).
+        let committed = "";
+        let sessionText = "";
         recognition.onresult = (event: any) => {
-          let text = "";
-          for (let i = 0; i < event.results.length; i++) text += event.results[i][0].transcript;
+          const parts: string[] = [];
+          for (let i = 0; i < event.results.length; i++) parts.push(event.results[i][0].transcript);
+          sessionText = mergeTranscriptParts(parts);
+          const text = mergeTranscriptParts([committed, sessionText]);
           if (text.trim()) {
             hadSpeechRef.current = true;
             lastActivityRef.current = Date.now();
@@ -315,6 +335,8 @@ export function BottomNav() {
         };
         // Browser HP sering menghentikan pengenalan sendiri; sambung lagi selama masih merekam
         recognition.onend = () => {
+          committed = mergeTranscriptParts([committed, sessionText]);
+          sessionText = "";
           if (isRecordingRef.current && !finishingRef.current) {
             try {
               recognition.start();
@@ -492,12 +514,38 @@ export function BottomNav() {
   };
 
   // Handler mic rekaman suara
+  // iPhone: Safari bisa menanyakan izin mikrofon berulang. Panduan setelan ditampilkan sekali saja.
+  const [isMicTipOpen, setIsMicTipOpen] = React.useState(false);
+  const MIC_TIP_KEY = "dompet:ios-mic-tip-seen";
+
   const handleMicClick = () => {
     if (isVoiceRecording) {
       stopVoiceRecording(true);
-    } else {
-      void startVoiceRecording();
+      return;
     }
+    if (isIOSDevice()) {
+      let seen = false;
+      try {
+        seen = window.localStorage.getItem(MIC_TIP_KEY) === "1";
+      } catch {
+        seen = true;
+      }
+      if (!seen) {
+        setIsMicTipOpen(true);
+        return;
+      }
+    }
+    void startVoiceRecording();
+  };
+
+  const closeMicTipAndRecord = () => {
+    try {
+      window.localStorage.setItem(MIC_TIP_KEY, "1");
+    } catch {
+      /* abaikan */
+    }
+    setIsMicTipOpen(false);
+    void startVoiceRecording();
   };
 
   // Pintasan dari halaman Tambah: /?scan=true buka pilihan foto struk, /?voice=true mulai merekam suara
@@ -556,7 +604,7 @@ export function BottomNav() {
         >
           <button
             type="button"
-            onClick={() => setIsPhotoSourceOpen(true)}
+            onClick={openReceiptPicker}
             disabled={isVoiceRecording || isProcessing}
             className="relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 transition-all hover:bg-teal-500/20 active:scale-95 disabled:opacity-50 dark:bg-teal-500/15 dark:text-teal-400"
             title={sisaStruk ? `Foto Struk Belanja. ${sisaStruk.text}` : "Foto Struk Belanja"}
@@ -618,7 +666,8 @@ export function BottomNav() {
           side="bottom"
           showCloseButton={false}
           overlayClassName="bg-black/50 backdrop-blur-sm"
-          className="mx-auto max-w-[430px] rounded-t-3xl border-border/80 bg-background px-5 pb-6 pt-4 shadow-2xl"
+          className="mx-auto max-w-[430px] rounded-t-3xl border-border/80 bg-background px-5 pb-6 pt-4 shadow-2xl transition-[bottom] duration-150"
+          style={{ bottom: manualKeyboardInset }}
         >
           <SheetTitle className="text-sm font-extrabold">Catat transaksi</SheetTitle>
           <form
@@ -748,6 +797,42 @@ export function BottomNav() {
         className="hidden"
         aria-label="Pilih Foto dari Galeri"
       />
+
+      {/* Panduan izin mikrofon iPhone (sekali saja) */}
+      <Sheet open={isMicTipOpen} onOpenChange={setIsMicTipOpen}>
+        <SheetContent
+          side="bottom"
+          showCloseButton={false}
+          className="mx-auto max-w-[430px] rounded-t-3xl border-border/80 bg-background px-5 pb-6 pt-4 shadow-2xl"
+        >
+          <SheetTitle className="flex items-center gap-2 text-sm font-extrabold">
+            <Mic className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+            Biar iPhone tidak minta izin mic terus
+          </SheetTitle>
+          <p className="text-xs text-muted-foreground">
+            Safari menanyakan izin mikrofon sendiri. Atur sekali supaya Dompetku langsung diizinkan:
+          </p>
+          <ol className="space-y-2 text-xs text-foreground">
+            <li className="rounded-xl border border-border/60 bg-muted/30 p-3">
+              <span className="font-bold">Buka di Safari:</span> ketuk ikon <span className="font-bold">aA</span> di kolom alamat
+              {" > "}<span className="font-bold">Pengaturan Situs Web</span>{" > "}<span className="font-bold">Mikrofon</span>
+              {" > "}<span className="font-bold">Izinkan</span>.
+            </li>
+            <li className="rounded-xl border border-border/60 bg-muted/30 p-3">
+              <span className="font-bold">Dipasang di layar utama:</span> buka <span className="font-bold">Pengaturan</span> iPhone
+              {" > "}<span className="font-bold">Apps</span> (iOS 18 ke atas){" > "}<span className="font-bold">Safari</span>
+              {" > "}<span className="font-bold">Mikrofon</span>{" > "}<span className="font-bold">Izinkan</span>.
+            </li>
+          </ol>
+          <button
+            type="button"
+            onClick={closeMicTipAndRecord}
+            className="flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 text-xs font-bold text-white active:scale-95"
+          >
+            <Mic className="h-4 w-4" /> Mengerti, mulai bicara
+          </button>
+        </SheetContent>
+      </Sheet>
 
       {/* Mini Sheet Pilihan Sumber Foto (Kamera vs Galeri) */}
       <Sheet open={isPhotoSourceOpen} onOpenChange={setIsPhotoSourceOpen}>

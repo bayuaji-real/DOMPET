@@ -41,6 +41,7 @@ import { WalletIcon } from "@/components/wallet/wallet-icon";
 import { WalletPicker } from "@/components/wallet/wallet-picker";
 import { WalletDetailSheet } from "@/components/wallet/wallet-detail-sheet";
 import { createTransaction } from "@/lib/data/transactions";
+import { createTransferWithFee } from "@/lib/data/admin-fee";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -85,6 +86,7 @@ export default function DompetPage() {
   const [transferToId, setTransferToId] = React.useState("");
   const [transferAmountStr, setTransferAmountStr] = React.useState("");
   const [transferNote, setTransferNote] = React.useState("");
+  const [transferFeeStr, setTransferFeeStr] = React.useState("");
   const [isTransferring, setIsTransferring] = React.useState(false);
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
 
@@ -240,19 +242,26 @@ export default function DompetPage() {
     triggerHapticFeedback();
 
     try {
-      await createTransaction({
-        type: "transfer",
+      const fee = transferFeeStr ? parseInt(transferFeeStr.replace(/\D/g, ""), 10) || 0 : 0;
+      await createTransferWithFee({
         amount,
-        wallet_id: transferFromId,
-        to_wallet_id: transferToId,
+        fee,
+        fromWalletId: transferFromId,
+        toWalletId: transferToId,
         note: transferNote.trim() || "Pindah Saldo Antar Dompet",
         date: todayJakarta(),
       });
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("transaction_created"));
 
       setShowTransferModal(false);
       setTransferAmountStr("");
       setTransferNote("");
-      showToast(`Berhasil transfer ${formatRupiah(amount, { absolute: true })}!`);
+      setTransferFeeStr("");
+      showToast(
+        `Berhasil transfer ${formatRupiah(amount, { absolute: true })}` +
+          (fee > 0 ? ` + admin ${formatRupiah(fee, { absolute: true })}` : "") +
+          "!"
+      );
       await loadWalletsData();
     } catch (err) {
       console.error("Gagal transfer:", err);
@@ -731,6 +740,29 @@ export default function DompetPage() {
                     autoFocus
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Biaya Admin (Opsional)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
+                    Rp
+                  </span>
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    value={transferFeeStr}
+                    onChange={(e) => {
+                      const raw = e.target.value.replace(/\D/g, "").slice(0, 9);
+                      setTransferFeeStr(raw ? Number(raw).toLocaleString("id-ID") : "");
+                    }}
+                    placeholder="0, kosongkan kalau gratis"
+                    className="h-10 pl-9 text-sm font-bold rounded-xl"
+                  />
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  Misal admin BI-FAST Rp2.500. Dicatat sebagai pengeluaran &quot;Biaya Admin&quot; dari dompet asal.
+                </p>
               </div>
 
               <div className="space-y-1">

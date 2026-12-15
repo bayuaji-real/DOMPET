@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatRupiah, parseRupiahInput, triggerHapticFeedback, MAX_AMOUNT, MAX_AMOUNT_MESSAGE } from "@/lib/utils";
 import { createTransaction } from "@/lib/data/transactions";
+import { createTransferWithFee } from "@/lib/data/admin-fee";
 import { limitWarnings } from "@/lib/data/limits";
 import { notify } from "@/lib/notify";
 import { getSpendableWallets, type WalletBalance } from "@/lib/data/wallets";
@@ -33,6 +34,7 @@ export default function TambahTransaksiPage() {
   const [tipe, setTipe] = React.useState<"PENGELUARAN" | "PEMASUKAN" | "TRANSFER">("PENGELUARAN");
   const [nominalStr, setNominalStr] = React.useState("");
   const [judul, setJudul] = React.useState("");
+  const [feeStr, setFeeStr] = React.useState("");
   const [selectedWalletId, setSelectedWalletId] = React.useState("");
   const [toWalletId, setToWalletId] = React.useState("");
   const [selectedCategoryId, setSelectedCategoryId] = React.useState("");
@@ -122,7 +124,17 @@ export default function TambahTransaksiPage() {
       const typeKey =
         tipe === "PENGELUARAN" ? "expense" : tipe === "PEMASUKAN" ? "income" : "transfer";
 
-      await createTransaction({
+      if (typeKey === "transfer") {
+        await createTransferWithFee({
+          amount,
+          fee: Number(feeStr.replace(/\D/g, "")) || 0,
+          fromWalletId: selectedWalletId,
+          toWalletId: toWalletId,
+          note: judul.trim() || "Transfer Antar Dompet",
+          date: todayJakarta(),
+          source: "manual",
+        });
+      } else await createTransaction({
         type: typeKey,
         amount,
         wallet_id: selectedWalletId,
@@ -137,6 +149,7 @@ export default function TambahTransaksiPage() {
       setSavedSuccess(true);
       setNominalStr("");
       setJudul("");
+      setFeeStr("");
 
       if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("transaction_created"));
@@ -301,6 +314,28 @@ export default function TambahTransaksiPage() {
                       Ke Dompet (Tujuan)
                     </Label>
                     <WalletPicker wallets={wallets} value={toWalletId} onChange={(id) => { triggerHapticFeedback(10); setToWalletId(id); }} tone="to" keyPrefix="to" />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="biaya-admin" className="text-xs font-semibold">Biaya Admin (Opsional)</Label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">Rp</span>
+                      <Input
+                        id="biaya-admin"
+                        type="text"
+                        inputMode="numeric"
+                        value={feeStr}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/\D/g, "").slice(0, 9);
+                          setFeeStr(raw ? Number(raw).toLocaleString("id-ID") : "");
+                        }}
+                        placeholder="0, kosongkan kalau gratis"
+                        className="h-10 pl-9 text-sm font-bold rounded-xl"
+                      />
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">
+                      Dicatat sebagai pengeluaran &quot;Biaya Admin&quot; dari dompet asal.
+                    </p>
                   </div>
                 </div>
               ) : (

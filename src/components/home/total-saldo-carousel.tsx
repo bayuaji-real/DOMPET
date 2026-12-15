@@ -6,6 +6,7 @@ import { WalletIcon } from "@/components/wallet/wallet-icon";
 import { cn } from "@/lib/utils";
 import type { WalletBalance } from "@/lib/data/wallets";
 import type { Transaction } from "@/lib/data/transactions";
+import { flowFor } from "@/lib/home/flow";
 
 interface TotalSaldoCardProps {
   wallets: WalletBalance[];
@@ -84,33 +85,8 @@ export function TotalSaldoCarousel({
   const total = wallets.reduce((sum, w) => sum + BigInt(Math.round(w.balance || 0)), 0n);
   const savingsTotal = savings.reduce((sum, w) => sum + BigInt(Math.round(w.balance || 0)), 0n);
 
-  // Masuk/keluar bulan ini untuk pilihan saat ini
-  let masuk = 0n;
-  let keluar = 0n;
-  for (const t of monthTxs) {
-    const amt = BigInt(Math.round(t.amount || 0));
-    if (!selected) {
-      if (t.type === "income") masuk += amt;
-      else if (t.type === "expense") keluar += amt;
-    } else {
-      const id = selected.id;
-      // Dompet biasa: hanya pemasukan dan pengeluaran asli (sama dengan kartu Analisis di bawahnya).
-      // Pindah saldo dan penarikan/setoran tabungan bukan pemasukan atau pengeluaran.
-      // Khusus dompet tabungan, setoran dan penarikan tetap dihitung.
-      if (!isSavings(selected)) {
-        if (t.wallet_id === id) {
-          if (t.type === "income") masuk += amt;
-          else if (t.type === "expense") keluar += amt;
-        }
-      } else if (t.wallet_id === id) {
-        if (t.type === "income" || t.type === "goal_withdraw") masuk += amt;
-        else keluar += amt;
-      } else if (t.to_wallet_id === id) {
-        if (t.type === "goal_withdraw") keluar += amt;
-        else masuk += amt;
-      }
-    }
-  }
+  // Masuk/keluar bulan ini untuk pilihan saat ini (rumus bersama dengan slide arus uang)
+  const { masuk, keluar } = flowFor(monthTxs, selected);
 
   const heading = selected ? selected.name : "Total Saldo";
   const amount = selected ? BigInt(Math.round(selected.balance || 0)) : total;

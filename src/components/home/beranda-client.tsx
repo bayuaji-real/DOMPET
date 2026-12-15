@@ -20,6 +20,7 @@ import { AnalisisCard } from "./analisis-card";
 import { AnalisisTerkunci } from "./analisis-terkunci";
 import { useEntitlement } from "@/hooks/use-entitlement";
 import { TotalSaldoCarousel } from "./total-saldo-carousel";
+import { AnalisisSlides } from "./analisis-slides";
 import { WalletDetailSheet } from "@/components/wallet/wallet-detail-sheet";
 import { PaydayCard } from "./payday-card";
 import { DueRecurringCard } from "./due-recurring-card";
@@ -171,6 +172,26 @@ export function BerandaClient({
           onSelectedChange={setFilterWalletId}
         />
 
+        {/* 2. Slide arus uang: hari ini, bulan ini, analisis lengkap (mengikuti dompet terpilih) */}
+        <AnalisisSlides
+          wallet={wallets.find((w) => w.id === filterWalletId) ?? null}
+          monthTxs={monthTxs}
+          display={displayAmount}
+        >
+          {entLoading ? (
+            <div className="h-40 animate-pulse rounded-3xl bg-muted/50" aria-busy="true" />
+          ) : entPlan === "free" ? (
+            <AnalisisTerkunci />
+          ) : (
+            <AnalisisCard
+              walletId={filterWalletId}
+              walletName={wallets.find((w) => w.id === filterWalletId)?.name}
+              wallet={wallets.find((w) => w.id === filterWalletId) ?? null}
+              monthTxs={monthTxs}
+            />
+          )}
+        </AnalisisSlides>
+
         <AdminAlertBanner />
         <DailyQuotaCard />
 
@@ -191,20 +212,6 @@ export function BerandaClient({
           <DueRecurringCard
             dueItems={dueRecurring}
             onActionComplete={loadDashboardData}
-          />
-        )}
-
-        {/* Menu grid ala Livin' (FeatureMenu) disembunyikan dulu sampai fitur tambahan banyak */}
-        {entLoading ? (
-          <div className="h-40 animate-pulse rounded-3xl bg-muted/50" aria-busy="true" />
-        ) : entPlan === "free" ? (
-          <AnalisisTerkunci />
-        ) : (
-          <AnalisisCard
-            walletId={filterWalletId}
-            walletName={wallets.find((w) => w.id === filterWalletId)?.name}
-            wallet={wallets.find((w) => w.id === filterWalletId) ?? null}
-            monthTxs={monthTxs}
           />
         )}
 
