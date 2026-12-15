@@ -38,3 +38,16 @@ export function flowFor(txs: Transaction[], selected: WalletBalance | null) {
   }
   return { masuk, keluar, count };
 }
+
+/**
+ * Arah uang satu transaksi bagi satu dompet: "in" (masuk), "out" (keluar), atau null (tidak menyentuh dompet ini).
+ * Sama persis dengan aturan flowFor untuk satu dompet (pindah saldo ikut dihitung).
+ */
+export function walletDirection(
+  t: Pick<Transaction, "type" | "wallet_id" | "to_wallet_id">,
+  walletId: string
+): "in" | "out" | null {
+  if (t.wallet_id === walletId) return t.type === "income" || t.type === "goal_withdraw" ? "in" : "out";
+  if (t.to_wallet_id === walletId) return t.type === "goal_withdraw" ? "out" : "in";
+  return null;
+}

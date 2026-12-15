@@ -12,6 +12,7 @@ import { getCategories, type Category } from "@/lib/data/categories";
 import { todayJakarta } from "@/lib/data/sample-mode";
 import { SavingsWalletAnalysis } from "@/components/tabungan/savings-wallet-analysis";
 import type { WalletBalance } from "@/lib/data/wallets";
+import { walletDirection } from "@/lib/home/flow";
 
 const PALETTE = ["#0d9488", "#8b5cf6", "#f59e0b", "#f43f5e", "#0ea5e9", "#84cc16"];
 
@@ -58,11 +59,14 @@ function monthlyFlow(txs: Transaction[], walletId: string | null) {
   const inc = new Map<string, number>();
   const exp = new Map<string, number>();
   for (const t of txs) {
-    if (walletId && t.wallet_id !== walletId) continue;
     const key = String(t.date).slice(0, 7);
     const amt = Number(t.amount) || 0;
-    if (t.type === "income") inc.set(key, (inc.get(key) ?? 0) + amt);
-    else if (t.type === "expense") exp.set(key, (exp.get(key) ?? 0) + amt);
+    // Satu dompet: pindah saldo ikut dihitung (keputusan Owner 15 Des). Semua dompet: hanya pemasukan/pengeluaran asli.
+    const dir = walletId
+      ? walletDirection(t, walletId)
+      : t.type === "income" ? "in" : t.type === "expense" ? "out" : null;
+    if (dir === "in") inc.set(key, (inc.get(key) ?? 0) + amt);
+    else if (dir === "out") exp.set(key, (exp.get(key) ?? 0) + amt);
   }
   return Array.from({ length: 6 }, (_, i) => {
     const d = new Date(Date.UTC(y, m - 1 - (5 - i), 1));
@@ -81,30 +85,42 @@ interface AnalisisCardProps {
   monthTxs?: Transaction[];
 }
 
+const PINDAH_SALDO = "__pindah_saldo";
+const SETOR_TABUNGAN = "__setor_tabungan";
+const SPECIAL_CATS: Record<string, { name: string; color: string }> = {
+  [PINDAH_SALDO]: { name: "Pindah Saldo", color: "#0ea5e9" },
+  [SETOR_TABUNGAN]: { name: "Setor Tabungan", color: "#10b981" },
+};
+
 /** Hitung ringkasan semua waktu untuk SATU dompet dari daftar transaksi. */
 function deriveForWallet(txs: Transaction[], walletId: string, cats: Category[]) {
-  const mine = txs.filter((t) => t.wallet_id === walletId);
   let income = 0;
   let expense = 0;
   let saved = 0;
   const byCat = new Map<string, number>();
-  for (const t of mine) {
+  // Pindah saldo ikut dihitung sebagai masuk/keluar dompet ini (keputusan Owner 15 Des).
+  for (const t of txs) {
+    const dir = walletDirection(t, walletId);
+    if (!dir) continue;
     const amt = Number(t.amount) || 0;
-    if (t.type === "income") income += amt;
-    else if (t.type === "goal_deposit") saved += amt;
-    else if (t.type === "expense") {
-      expense += amt;
-      const key = t.category_id ?? "lainnya";
-      byCat.set(key, (byCat.get(key) ?? 0) + amt);
+    if (dir === "in") {
+      income += amt;
+      continue;
     }
+    expense += amt;
+    if (t.type === "goal_deposit") saved += amt;
+    const key =
+      t.type === "expense" ? t.category_id ?? "lainnya" : t.type === "goal_deposit" ? SETOR_TABUNGAN : PINDAH_SALDO;
+    byCat.set(key, (byCat.get(key) ?? 0) + amt);
   }
   const categories: CategoryExpense[] = [...byCat.entries()]
     .map(([id, nominal]) => {
       const c = cats.find((x) => x.id === id);
+      const special = SPECIAL_CATS[id];
       return {
         id,
-        name: c?.name ?? "Lainnya",
-        color: c?.color ?? "#64748b",
+        name: special?.name ?? c?.name ?? "Lainnya",
+        color: special?.color ?? c?.color ?? "#64748b",
         nominal,
         percentage: expense > 0 ? (nominal / expense) * 100 : 0,
       };

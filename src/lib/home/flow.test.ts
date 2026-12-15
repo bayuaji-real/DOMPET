@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flowFor } from "./flow";
+import { flowFor, walletDirection } from "./flow";
 import type { Transaction } from "@/lib/data/transactions";
 import type { WalletBalance } from "@/lib/data/wallets";
 
@@ -28,5 +28,15 @@ describe("flowFor", () => {
     const r = flowFor(txs, null);
     expect(r.masuk).toBe(1000n);
     expect(r.keluar).toBe(2700n);
+  });
+});
+
+describe("walletDirection", () => {
+  it("sama dengan flowFor: transfer keluar/masuk, tarik tabungan", () => {
+    expect(walletDirection({ type: "transfer", wallet_id: "bca", to_wallet_id: "gopay" }, "bca")).toBe("out");
+    expect(walletDirection({ type: "transfer", wallet_id: "bca", to_wallet_id: "gopay" }, "gopay")).toBe("in");
+    expect(walletDirection({ type: "goal_withdraw", wallet_id: "bca", to_wallet_id: "tab" }, "bca")).toBe("in");
+    expect(walletDirection({ type: "goal_withdraw", wallet_id: "bca", to_wallet_id: "tab" }, "tab")).toBe("out");
+    expect(walletDirection({ type: "expense", wallet_id: "bca", to_wallet_id: null }, "gopay")).toBe(null);
   });
 });
