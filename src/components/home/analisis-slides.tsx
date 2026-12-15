@@ -86,27 +86,13 @@ function FlowSlide({
 }
 
 /**
- * Tiga slide yang bisa digeser: arus uang hari ini, bulan ini, dan analisis lengkap.
+ * Tiga tab (tanpa geser): arus uang hari ini, bulan ini, dan analisis lengkap.
  * Semua mengikuti dompet yang dipilih di kartu Total Saldo.
  */
 export function AnalisisSlides({ wallet, monthTxs, display, children }: AnalisisSlidesProps) {
-  const scrollerRef = React.useRef<HTMLDivElement>(null);
   const [active, setActive] = React.useState(0);
   // Tanggal Jakarta sama di server dan browser, jadi aman dihitung saat render pertama.
   const [today] = React.useState<string | null>(() => todayJakarta());
-  const slideRefs = React.useRef<(HTMLDivElement | null)[]>([]);
-  const [height, setHeight] = React.useState<number | undefined>(undefined);
-
-  // Tinggi area slide mengikuti slide yang sedang tampil, supaya slide pendek tidak menyisakan ruang kosong.
-  React.useEffect(() => {
-    const el = slideRefs.current[active];
-    if (!el) return;
-    const update = () => setHeight(el.offsetHeight);
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [active]);
 
   const todayTxs = React.useMemo(
     () => (today ? monthTxs.filter((t) => String(t.date ?? "").slice(0, 10) === today) : []),
@@ -120,20 +106,6 @@ export function AnalisisSlides({ wallet, monthTxs, display, children }: Analisis
   const monthName = today ? BULAN[Number(today.slice(5, 7)) - 1] : "";
   const rataKeluar = dayNum > 0 ? bulan.keluar / BigInt(dayNum) : 0n;
 
-  const onScroll = () => {
-    const el = scrollerRef.current;
-    if (!el || el.clientWidth === 0) return;
-    const i = Math.round(el.scrollLeft / el.clientWidth);
-    if (i !== active) setActive(Math.max(0, Math.min(TABS.length - 1, i)));
-  };
-
-  const goTo = (i: number) => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
-    setActive(i);
-  };
-
   return (
     <div className="space-y-2.5">
       <div role="tablist" aria-label="Ringkasan arus uang" className="flex gap-1.5 rounded-2xl border border-border/70 bg-card p-1">
@@ -145,7 +117,7 @@ export function AnalisisSlides({ wallet, monthTxs, display, children }: Analisis
               type="button"
               role="tab"
               aria-selected={active === i}
-              onClick={() => goTo(i)}
+              onClick={() => setActive(i)}
               className={cn(
                 "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-all active:scale-95",
                 active === i
@@ -159,13 +131,9 @@ export function AnalisisSlides({ wallet, monthTxs, display, children }: Analisis
         })}
       </div>
 
-      <div
-        ref={scrollerRef}
-        onScroll={onScroll}
-        style={{ height }}
-        className="flex transition-[height] duration-200 snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        <div ref={(el) => { slideRefs.current[0] = el; }} className="w-full shrink-0 snap-center snap-always" role="tabpanel" aria-label="Hari ini">
+      {/* Tanpa geser: pindah hanya lewat tab di atas. Panel lain disembunyikan, tetap terpasang. */}
+      <div>
+        <div hidden={active !== 0} role="tabpanel" aria-label="Hari ini">
           <FlowSlide
             title="Arus Uang Hari Ini"
             subtitle={`${today ? `${dayNum} ${monthName}` : "Hari ini"} · ${scope}`}
@@ -175,7 +143,7 @@ export function AnalisisSlides({ wallet, monthTxs, display, children }: Analisis
             display={display}
           />
         </div>
-        <div ref={(el) => { slideRefs.current[1] = el; }} className="w-full shrink-0 snap-center snap-always" role="tabpanel" aria-label="Bulan ini">
+        <div hidden={active !== 1} role="tabpanel" aria-label="Bulan ini">
           <FlowSlide
             title="Arus Uang Bulan Ini"
             subtitle={`${monthName || "Bulan ini"} · ${scope}`}
@@ -191,19 +159,11 @@ export function AnalisisSlides({ wallet, monthTxs, display, children }: Analisis
             }
           />
         </div>
-        <div ref={(el) => { slideRefs.current[2] = el; }} className="w-full shrink-0 snap-center snap-always" role="tabpanel" aria-label="Analisis lengkap">
+        <div hidden={active !== 2} role="tabpanel" aria-label="Analisis lengkap">
           {children}
         </div>
       </div>
 
-      <div className="flex justify-center gap-1.5" aria-hidden>
-        {TABS.map((t, i) => (
-          <span
-            key={t.id}
-            className={cn("h-1.5 rounded-full transition-all", active === i ? "w-5 bg-teal-500" : "w-1.5 bg-muted-foreground/30")}
-          />
-        ))}
-      </div>
     </div>
   );
 }
