@@ -163,7 +163,7 @@ export function AnalisisSlides({ wallet, monthTxs, display, children }: Analisis
         ref={scrollerRef}
         onScroll={onScroll}
         style={{ height }}
-        className="flex transition-[height] duration-200 snap-x snap-mandatory items-start overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex transition-[height] duration-200 snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <div ref={(el) => { slideRefs.current[0] = el; }} className="w-full shrink-0 snap-center snap-always" role="tabpanel" aria-label="Hari ini">
           <FlowSlide

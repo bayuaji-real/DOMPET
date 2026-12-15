@@ -687,8 +687,9 @@ export default function DompetPage() {
       {/* MODAL TRANSFER CEPAT ANTAR DOMPET */}
       {showTransferModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-3 animate-in fade-in">
+          {/* Jendela bisa digulir sendiri dan dibuka dari atas (judul + Dari Dompet terlihat dulu) */}
           <div
-            className="w-full max-w-sm rounded-3xl bg-card border border-border/80 shadow-2xl p-5 space-y-4 animate-in slide-in-from-bottom-5 duration-200"
+            className="w-full max-w-sm max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-3xl bg-card border border-border/80 shadow-2xl p-5 space-y-4 animate-in slide-in-from-bottom-5 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-border/50 pb-3">
@@ -737,7 +738,6 @@ export default function DompetPage() {
                     placeholder="0"
                     required
                     className="h-11 pl-9 text-base font-extrabold rounded-xl"
-                    autoFocus
                   />
                 </div>
               </div>

@@ -514,37 +514,11 @@ export function BottomNav() {
   };
 
   // Handler mic rekaman suara
-  // iPhone: Safari bisa menanyakan izin mikrofon berulang. Panduan setelan ditampilkan sekali saja.
-  const [isMicTipOpen, setIsMicTipOpen] = React.useState(false);
-  const MIC_TIP_KEY = "dompet:ios-mic-tip-seen";
-
   const handleMicClick = () => {
     if (isVoiceRecording) {
       stopVoiceRecording(true);
       return;
     }
-    if (isIOSDevice()) {
-      let seen = false;
-      try {
-        seen = window.localStorage.getItem(MIC_TIP_KEY) === "1";
-      } catch {
-        seen = true;
-      }
-      if (!seen) {
-        setIsMicTipOpen(true);
-        return;
-      }
-    }
-    void startVoiceRecording();
-  };
-
-  const closeMicTipAndRecord = () => {
-    try {
-      window.localStorage.setItem(MIC_TIP_KEY, "1");
-    } catch {
-      /* abaikan */
-    }
-    setIsMicTipOpen(false);
     void startVoiceRecording();
   };
 
@@ -797,42 +771,6 @@ export function BottomNav() {
         className="hidden"
         aria-label="Pilih Foto dari Galeri"
       />
-
-      {/* Panduan izin mikrofon iPhone (sekali saja) */}
-      <Sheet open={isMicTipOpen} onOpenChange={setIsMicTipOpen}>
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
-          className="mx-auto max-w-[430px] rounded-t-3xl border-border/80 bg-background px-5 pb-6 pt-4 shadow-2xl"
-        >
-          <SheetTitle className="flex items-center gap-2 text-sm font-extrabold">
-            <Mic className="h-4 w-4 text-teal-600 dark:text-teal-400" />
-            Biar iPhone tidak minta izin mic terus
-          </SheetTitle>
-          <p className="text-xs text-muted-foreground">
-            Safari menanyakan izin mikrofon sendiri. Atur sekali supaya Dompetku langsung diizinkan:
-          </p>
-          <ol className="space-y-2 text-xs text-foreground">
-            <li className="rounded-xl border border-border/60 bg-muted/30 p-3">
-              <span className="font-bold">Buka di Safari:</span> ketuk ikon <span className="font-bold">aA</span> di kolom alamat
-              {" > "}<span className="font-bold">Pengaturan Situs Web</span>{" > "}<span className="font-bold">Mikrofon</span>
-              {" > "}<span className="font-bold">Izinkan</span>.
-            </li>
-            <li className="rounded-xl border border-border/60 bg-muted/30 p-3">
-              <span className="font-bold">Dipasang di layar utama:</span> buka <span className="font-bold">Pengaturan</span> iPhone
-              {" > "}<span className="font-bold">Apps</span> (iOS 18 ke atas){" > "}<span className="font-bold">Safari</span>
-              {" > "}<span className="font-bold">Mikrofon</span>{" > "}<span className="font-bold">Izinkan</span>.
-            </li>
-          </ol>
-          <button
-            type="button"
-            onClick={closeMicTipAndRecord}
-            className="flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 text-xs font-bold text-white active:scale-95"
-          >
-            <Mic className="h-4 w-4" /> Mengerti, mulai bicara
-          </button>
-        </SheetContent>
-      </Sheet>
 
       {/* Mini Sheet Pilihan Sumber Foto (Kamera vs Galeri) */}
       <Sheet open={isPhotoSourceOpen} onOpenChange={setIsPhotoSourceOpen}>
