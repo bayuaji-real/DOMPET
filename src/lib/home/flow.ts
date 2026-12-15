@@ -6,9 +6,11 @@ export const isSavingsWallet = (w: Pick<WalletBalance, "goal_id" | "type">) =>
 
 /**
  * Masuk/keluar untuk "Total Saldo" (selected = null) atau satu dompet.
- * Dompet biasa: hanya pemasukan dan pengeluaran asli (pindah saldo bukan pemasukan/pengeluaran).
- * Dompet tabungan: setoran dan penarikan ikut dihitung.
- * Dipakai bersama oleh kartu Total Saldo dan slide arus uang supaya angkanya selalu sama.
+ * Satu dompet (keputusan Owner 15 Des): pindah saldo IKUT dihitung. Uang keluar dari dompet ini = keluar,
+ * uang masuk ke dompet ini = masuk (transfer, setor/tarik tabungan).
+ * Semua dompet: hanya pemasukan dan pengeluaran asli, karena pindah saldo antar dompet sendiri
+ * akan tercatat dua kali (keluar dan masuk) dan tidak mengubah total uang.
+ * Dipakai bersama oleh kartu Total Saldo dan tab arus uang supaya angkanya selalu sama.
  */
 export function flowFor(txs: Transaction[], selected: WalletBalance | null) {
   let masuk = 0n;
@@ -22,12 +24,9 @@ export function flowFor(txs: Transaction[], selected: WalletBalance | null) {
       continue;
     }
     const id = selected.id;
-    if (!isSavingsWallet(selected)) {
-      if (t.wallet_id === id) {
-        if (t.type === "income") { masuk += amt; count++; }
-        else if (t.type === "expense") { keluar += amt; count++; }
-      }
-    } else if (t.wallet_id === id) {
+    // goal_withdraw: uang masuk ke wallet_id, keluar dari to_wallet_id (tabungan).
+    // transfer & goal_deposit: uang keluar dari wallet_id, masuk ke to_wallet_id.
+    if (t.wallet_id === id) {
       if (t.type === "income" || t.type === "goal_withdraw") masuk += amt;
       else keluar += amt;
       count++;

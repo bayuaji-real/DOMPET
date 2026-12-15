@@ -32,7 +32,6 @@ function FlowSlide({
   subtitle,
   masuk,
   keluar,
-  count,
   display,
   extra,
 }: {
@@ -40,7 +39,6 @@ function FlowSlide({
   subtitle: string;
   masuk: bigint;
   keluar: bigint;
-  count: number;
   display: (amount: bigint | number) => string;
   extra?: React.ReactNode;
 }) {
@@ -78,9 +76,6 @@ function FlowSlide({
         </span>
       </div>
       {extra}
-      <p className="text-[11px] text-muted-foreground">
-        {count > 0 ? `${count} transaksi tercatat.` : "Belum ada transaksi."} Pindah saldo antar dompet tidak dihitung.
-      </p>
     </section>
   );
 }
@@ -139,7 +134,6 @@ export function AnalisisSlides({ wallet, monthTxs, display, children }: Analisis
             subtitle={`${today ? `${dayNum} ${monthName}` : "Hari ini"} · ${scope}`}
             masuk={hari.masuk}
             keluar={hari.keluar}
-            count={hari.count}
             display={display}
           />
         </div>
@@ -149,7 +143,6 @@ export function AnalisisSlides({ wallet, monthTxs, display, children }: Analisis
             subtitle={`${monthName || "Bulan ini"} · ${scope}`}
             masuk={bulan.masuk}
             keluar={bulan.keluar}
-            count={bulan.count}
             display={display}
             extra={
               <div className="flex items-center justify-between px-1 text-xs">
