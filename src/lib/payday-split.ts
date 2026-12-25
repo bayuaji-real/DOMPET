@@ -42,12 +42,14 @@ export function splitPayday(input: {
   today: string;
   salary: number;
   livingCost: number;
+  /** potongan tetap gajian ini (mis. Claude Pro); disisihkan sebelum dibagi ke tujuan */
+  fixedDeduction?: number;
   goals: SplitGoal[];
   roundTo?: number;
 }): PaydaySplit {
   const amounts: Record<string, number> = Object.fromEntries(input.goals.map((g) => [g.id, 0]));
   const salary = Math.max(0, input.salary);
-  const living = Math.max(0, input.livingCost);
+  const living = Math.max(0, input.livingCost) + Math.max(0, input.fixedDeduction ?? 0);
   const deficit = Math.max(0, living - salary);
   if (salary <= 0 || deficit > 0) return { amounts, free: 0, deficit };
 

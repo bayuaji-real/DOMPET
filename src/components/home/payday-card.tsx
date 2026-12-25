@@ -61,6 +61,11 @@ export function PaydayCard({
   const answer: LivingCostAnswer | null = livingCostAnswer;
   const livingCost: number | null = answer ? answer.perPayday : null;
 
+  // Potongan tetap gajian ini (mis. Claude Pro): uang tetap di dompet, hanya disisihkan dari pembagian tabungan
+  const fixedDeduction = Math.max(0, Number(schedule?.fixed_deduction ?? 0));
+  const deductionLabel = schedule?.fixed_deduction_label?.trim() || "Potongan tetap";
+  const reserved = (livingCost ?? 0) + fixedDeduction;
+
   // Tujuan tabungan aktif yang masih punya sisa, urut antrean (tenggat terdekat dulu)
   const queue = React.useMemo(() => {
     const active: (SplitGoal & { storageWalletId: string | null })[] = goals
@@ -80,20 +85,20 @@ export function PaydayCard({
   // Saran pembagian: gaji - biaya hidup, diisi berurutan ke tujuan (tidak pernah melebihi gaji)
   const suggestion = React.useMemo(
     () =>
-      splitPayday({ today, salary: salaryAmount, livingCost: livingCost ?? 0, goals: queue }),
-    [today, salaryAmount, livingCost, queue]
+      splitPayday({ today, salary: salaryAmount, livingCost: livingCost ?? 0, fixedDeduction, goals: queue }),
+    [today, salaryAmount, livingCost, fixedDeduction, queue]
   );
 
   // Isian manual berlaku selama gaji / biaya hidup / daftar tujuan tidak berubah; kalau berubah, kembali ke saran
-  const suggestionKey = `${salaryAmount}|${livingCost}|${queue.map((g) => g.id).join(",")}`;
+  const suggestionKey = `${salaryAmount}|${livingCost}|${fixedDeduction}|${queue.map((g) => g.id).join(",")}`;
   const [manual, setManual] = React.useState<{ key: string; values: Record<string, number> } | null>(null);
   const allocations: Record<string, number> =
     manual && manual.key === suggestionKey ? manual.values : suggestion.amounts;
 
   const livingAnswered = livingCost !== null;
   const totalSavingsAllocated = queue.reduce((sum, g) => sum + (allocations[g.id] || 0), 0);
-  const freeAmount = livingAnswered ? salaryAmount - (livingCost ?? 0) - totalSavingsAllocated : 0;
-  const deficit = livingAnswered ? Math.max(0, (livingCost ?? 0) - salaryAmount) : 0;
+  const freeAmount = livingAnswered ? salaryAmount - reserved - totalSavingsAllocated : 0;
+  const deficit = livingAnswered ? Math.max(0, reserved - salaryAmount) : 0;
 
   // Handlers untuk input angka
   const handleSalaryChange = (val: string) => {
@@ -106,7 +111,7 @@ export function PaydayCard({
   const handleGoalAllocChange = (goalId: string, val: string) => {
     const raw = val.replace(/\D/g, "");
     const others = totalSavingsAllocated - (allocations[goalId] || 0);
-    const num = clampAllocation(Number(raw) || 0, salaryAmount, livingCost ?? 0, others);
+    const num = clampAllocation(Number(raw) || 0, salaryAmount, reserved, others);
     setManual({ key: suggestionKey, values: { ...allocations, [goalId]: num } });
   };
 
@@ -121,7 +126,7 @@ export function PaydayCard({
       return;
     }
     if (deficit > 0) {
-      setErrorMessage("Biaya hidup lebih besar dari gaji. Sesuaikan dulu ya!");
+      setErrorMessage("Biaya hidup dan potongan lebih besar dari gaji. Sesuaikan dulu ya!");
       return;
     }
     if (!selectedWalletId) {
@@ -273,6 +278,20 @@ export function PaydayCard({
             </div>
             <span className="shrink-0 text-xs font-bold text-foreground">{formatRupiah(livingCost ?? 0)}</span>
           </div>
+
+          {/* 1b. Potongan tetap gajian ini (uang tetap di dompet, tidak ikut ditabung) */}
+          {fixedDeduction > 0 && (
+            <div className="flex items-center justify-between text-xs gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold text-foreground flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-violet-500" />
+                  {deductionLabel}
+                </p>
+                <p className="text-[10px] text-muted-foreground">Disisihkan dulu, tidak ikut ditabung</p>
+              </div>
+              <span className="shrink-0 text-xs font-bold text-foreground">{formatRupiah(fixedDeduction)}</span>
+            </div>
+          )}
 
           {/* 2. Tujuan Tabungan, urut tenggat terdekat */}
           {queue.map((g, idx) => (

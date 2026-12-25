@@ -292,6 +292,8 @@ export interface Database {
           expected_amount: number;
           actual_amount: number | null;
           note: string | null;
+          fixed_deduction?: number | null;
+          fixed_deduction_label?: string | null;
           created_at?: string;
         };
         Insert: {
@@ -301,6 +303,8 @@ export interface Database {
           expected_amount: number;
           actual_amount?: number | null;
           note?: string | null;
+          fixed_deduction?: number | null;
+          fixed_deduction_label?: string | null;
           created_at?: string;
         };
         Update: {
@@ -310,6 +314,8 @@ export interface Database {
           expected_amount?: number;
           actual_amount?: number | null;
           note?: string | null;
+          fixed_deduction?: number | null;
+          fixed_deduction_label?: string | null;
           created_at?: string;
         };
         Relationships: [];
