@@ -14,6 +14,18 @@ describe("splitPayday", () => {
     expect(r.free).toBe(0);
     expect(r.deficit).toBe(0);
   });
+  it("potongan tetap (Claude Pro) disisihkan sebelum dibagi ke tujuan", () => {
+    const r = splitPayday({ today: "2026-12-25", salary: 2220000, livingCost: 400000, fixedDeduction: 416000, goals });
+    // 2.220.000 - 400.000 - 416.000 = 1.404.000, setoran dibulatkan ke Rp50.000, recehan jadi sisa bebas
+    expect(r.amounts.lamaran).toBe(1400000);
+    expect(r.amounts.kuliah + r.amounts.nikah).toBe(0);
+    expect(r.free).toBe(4000);
+    expect(r.deficit).toBe(0);
+  });
+  it("potongan tetap yang membuat biaya melebihi gaji jadi kekurangan", () => {
+    const r = splitPayday({ today: "2026-12-25", salary: 700000, livingCost: 400000, fixedDeduction: 416000, goals });
+    expect(r.deficit).toBe(116000);
+  });
   it("total tidak pernah melebihi gaji", () => {
     for (const salary of [0, 123456, 1000000, 2000000, 9999999]) {
       for (const living of [0, 400000, 1500000, 3000000]) {
