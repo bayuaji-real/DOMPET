@@ -102,27 +102,53 @@ export interface ProcessPaydayParams {
   date?: string;
 }
 
+export const PAYDAY_ALREADY_RECORDED = "Gajian ini sudah dicatat, jadi tidak dicatat dua kali.";
+
 /**
  * Eksekusi pembagian gaji:
- * 1. Catat pemasukan gaji ke dompet sumber (source='payday')
- * 2. Catat setoran ke tiap target tabungan (source='payday')
- * 3. Update actual_amount di payday_schedule jika ada
+ * 1. Tandai actual_amount di payday_schedule (ditolak kalau gajian ini sudah pernah dicatat)
+ * 2. Catat pemasukan gaji ke dompet sumber (source='payday')
+ * 3. Catat setoran ke tiap target tabungan (source='payday')
  */
 export async function processPaydayAllocation(params: ProcessPaydayParams) {
   const todayDate = params.date || todayJakarta();
   const supabase = createClient();
 
-  // 1. Catat Pemasukan Gaji
-  const incomeTrx = await createTransaction({
-    type: "income",
-    amount: params.actualAmount,
-    wallet_id: params.walletId,
-    note: "Gaji Bulanan Masuk",
-    source: "payday",
-    date: todayDate,
-  });
+  const scheduleId =
+    params.scheduleId && !params.scheduleId.startsWith("pd-sample-") ? params.scheduleId : null;
 
-  // 2. Catat Setoran ke Tiap Tabungan
+  // 1. Tandai jadwal "sudah diterima" DULU, hanya kalau belum ditandai. Satu gajian cuma bisa
+  // dicatat sekali, walau tombol ditekan lagi setelah app dibuka ulang atau dari perangkat lain.
+  if (scheduleId) {
+    const { data: claimed, error: claimError } = await supabase
+      .from("payday_schedule")
+      .update({ actual_amount: params.actualAmount })
+      .eq("id", scheduleId)
+      .is("actual_amount", null)
+      .select("id");
+    if (claimError) throw new Error("Gagal memproses gajian. Coba lagi ya!");
+    if (!claimed || claimed.length === 0) throw new Error(PAYDAY_ALREADY_RECORDED);
+  }
+
+  // 2. Catat Pemasukan Gaji (kalau gagal, buka lagi tandanya supaya bisa dicoba ulang)
+  let incomeTrx;
+  try {
+    incomeTrx = await createTransaction({
+      type: "income",
+      amount: params.actualAmount,
+      wallet_id: params.walletId,
+      note: "Gaji Bulanan Masuk",
+      source: "payday",
+      date: todayDate,
+    });
+  } catch (err) {
+    if (scheduleId) {
+      await supabase.from("payday_schedule").update({ actual_amount: null }).eq("id", scheduleId);
+    }
+    throw err;
+  }
+
+  // 3. Catat Setoran ke Tiap Tabungan
   const depositResults = [];
   for (const alloc of params.allocations) {
     if (alloc.amount > 0) {
@@ -141,18 +167,6 @@ export async function processPaydayAllocation(params: ProcessPaydayParams) {
       } catch (err) {
         console.error(`Gagal membuat setoran untuk goal ${alloc.goalName}:`, err);
       }
-    }
-  }
-
-  // 3. Update status jadwal gajian bila id diberikan
-  if (params.scheduleId && !params.scheduleId.startsWith("pd-sample-")) {
-    try {
-      await supabase
-        .from("payday_schedule")
-        .update({ actual_amount: params.actualAmount })
-        .eq("id", params.scheduleId);
-    } catch (err) {
-      console.warn("Gagal mengupdate actual_amount pada payday_schedule:", err);
     }
   }
 

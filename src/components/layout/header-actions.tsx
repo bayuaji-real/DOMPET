@@ -127,7 +127,7 @@ export function NotificationBell() {
         else if (r.status === "ditolak") list.push({ ...base, title: "Pembayaran belum bisa dikonfirmasi", detail: r.lastNote || "Buka halaman bayar untuk mencoba lagi.", tone: "warn" });
         else if (r.status === "menunggu_cek" || r.status === "pro_sementara") list.push({ ...base, title: "Pembayaranmu sedang dicek", detail: "Kami kabari begitu selesai.", tone: "info" });
       }
-      if (pay.status === "fulfilled" && pay.value) {
+      if (pay.status === "fulfilled" && pay.value && pay.value.actual_amount == null) {
         list.push({
           id: "payday",
           title: "Hari ini jadwal gajian",

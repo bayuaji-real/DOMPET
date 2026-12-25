@@ -165,11 +165,11 @@ export function PaydayCard({
     }
   };
 
-  const selectedWallet = wallets.find((w) => w.id === selectedWalletId);
   const canSubmit = livingAnswered && deficit === 0 && salaryAmount > 0 && !isSubmitting;
 
-  // Jika sudah sukses dibagikan
-  if (isSuccess) {
+  // Sudah dibagikan: baru saja, atau jadwalnya sudah ditandai diterima (app dibuka ulang)
+  const receivedAmount = schedule?.actual_amount ?? null;
+  if (isSuccess || receivedAmount !== null) {
     return (
       <div className="rounded-3xl border border-teal-500/40 bg-teal-500/10 p-4.5 space-y-2.5 animate-in zoom-in-95 shadow-sm text-foreground">
         <div className="flex items-center gap-2.5 text-teal-600 dark:text-teal-400">
@@ -181,7 +181,7 @@ export function PaydayCard({
               Gaji Berhasil Dibagikan! 🎉
             </h3>
             <p className="text-[11px] text-muted-foreground">
-              Pemasukan {formatRupiah(salaryAmount)} telah masuk ke {selectedWallet?.name || "dompetmu"} dan setoran tabungan berhasil dicatat.
+              Pemasukan {formatRupiah(receivedAmount ?? salaryAmount)} untuk gajian ini sudah dicatat.
             </p>
           </div>
         </div>
