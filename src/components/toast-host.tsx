@@ -20,7 +20,7 @@ export function ToastHost() {
   }, []);
   if (!msg) return null;
   return (
-    <div role="status" className="fixed left-1/2 top-4 z-[70] w-[calc(100%-2rem)] max-w-[398px] -translate-x-1/2 rounded-2xl bg-zinc-900/95 px-4 py-3 text-xs font-semibold text-white shadow-xl">
+    <div role="status" className="fixed left-1/2 top-[calc(var(--top-safe,0px)+1rem)] z-[70] w-[calc(100%-2rem)] max-w-[398px] -translate-x-1/2 rounded-2xl bg-zinc-900/95 px-4 py-3 text-xs font-semibold text-white shadow-xl">
       {msg}
     </div>
   );

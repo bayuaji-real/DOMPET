@@ -881,7 +881,7 @@ export function BottomNav() {
 
       {/* Toast Notifikasi Mengambang Global */}
       {toastMsg && (
-        <div className="fixed top-5 inset-x-0 z-[120] mx-auto max-w-[360px] px-4 pointer-events-none animate-in fade-in slide-in-from-top-4 duration-200">
+        <div className="fixed top-[calc(var(--top-safe,0px)+1.25rem)] inset-x-0 z-[120] mx-auto max-w-[360px] px-4 pointer-events-none animate-in fade-in slide-in-from-top-4 duration-200">
           <div className="flex items-center gap-2.5 rounded-2xl bg-teal-800/95 text-white border border-teal-600/50 p-3 text-xs font-bold shadow-2xl backdrop-blur-md">
             <CheckCircle2 className="h-4 w-4 text-teal-300 shrink-0" />
             <span className="flex-1 truncate">{toastMsg}</span>

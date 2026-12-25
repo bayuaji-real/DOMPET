@@ -120,7 +120,7 @@ export function TotalSaldoCarousel({
   return (
     <section
       aria-label="Saldo"
-      className="relative rounded-3xl border border-white/20 bg-gradient-to-br from-teal-600 via-teal-700 to-teal-800 p-5 text-white shadow-xl shadow-teal-900/30 ring-1 ring-white/10"
+      className="relative z-20 rounded-3xl border border-white/20 bg-gradient-to-br from-teal-600 via-teal-700 to-teal-800 p-5 text-white shadow-xl shadow-teal-900/30 ring-1 ring-white/10"
     >
       {/* Pendaran cahaya ambient (dikurung overflow-hidden tersendiri agar dropdown bebas muncul keluar) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl" aria-hidden="true">
