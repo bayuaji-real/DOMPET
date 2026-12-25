@@ -149,8 +149,20 @@
   padding-bottom: max(env(safe-area-inset-bottom, 0px), 1rem);
 }
 
+/* Jarak aman atas. Di iPhone (iOS 26+), app layar utama diberi efek buram oleh sistem sampai ke bawah
+   status bar dan tidak bisa dimatikan dari halaman, jadi isi diturunkan melewatinya.
+   Inset 0 (Safari biasa) = tanpa jarak tambahan. */
+:root {
+  --top-safe: env(safe-area-inset-top, 0px);
+}
+@supports (-webkit-touch-callout: none) {
+  :root {
+    --top-safe: calc(env(safe-area-inset-top, 0px) + min(1.75rem, env(safe-area-inset-top, 0px) * 10));
+  }
+}
+
 @utility pt-safe {
-  padding-top: max(env(safe-area-inset-top, 0px), 0.75rem);
+  padding-top: max(var(--top-safe), 0.75rem);
 }
 
 @layer base {

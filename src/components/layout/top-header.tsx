@@ -64,8 +64,8 @@ function TopHeaderInner({ title }: TopHeaderProps) {
 
   return (
     <header
-      className="sticky top-0 z-30 flex items-center justify-between border-b border-border/50 bg-background/90 px-4 pb-3.5 backdrop-blur-md"
-      style={{ paddingTop: "max(env(safe-area-inset-top, 0px) + 0.5rem, 1.25rem)" }}
+      className="sticky top-0 z-[35] flex items-center justify-between border-b border-border/50 bg-background/90 px-4 pb-3.5 backdrop-blur-md"
+      style={{ paddingTop: "max(var(--top-safe, 0px) + 0.5rem, 1.25rem)" }}
     >
       {/* Kiri: (tombol kembali di halaman dalam) + avatar & sapaan — sapaan tetap tampil */}
       <div className="flex min-w-0 items-center gap-2">

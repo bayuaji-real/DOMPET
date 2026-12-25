@@ -1352,7 +1352,7 @@ export default function TabunganPage() {
           showCloseButton={false}
           className="mx-auto flex data-[side=bottom]:h-[100dvh] max-w-[430px] flex-col gap-0 rounded-none border-border/80 bg-background p-0 shadow-2xl"
         >
-          <SheetHeader className="flex-row items-center justify-between border-b border-border/60 px-4 py-3">
+          <SheetHeader className="flex-row items-center justify-between border-b border-border/60 px-4 pb-3 pt-[calc(var(--top-safe,0px)+0.75rem)]">
             <div>
               <SheetTitle className="flex items-center gap-1.5 text-sm font-bold"><Sparkles className="h-4 w-4 text-teal-600" /> Buat Tabungan dengan Ruby</SheetTitle>
               <SheetDescription className="text-[11px]">Ceritakan tujuanmu, aku bantu cek apakah realistis.</SheetDescription>
